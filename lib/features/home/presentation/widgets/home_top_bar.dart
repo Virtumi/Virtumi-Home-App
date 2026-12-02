@@ -6,19 +6,17 @@ import '../../../../core/theme/theme.dart';
 import '../../../../core/widgets/widgets.dart';
 import '../../../../shared/models/models.dart';
 
-/// Home screen top bar: avatar + greeting + connection status, with a
+/// Home screen top bar: avatar + greeting, with a
 /// notifications action button. (Home is a tab root, so no back button.)
 class HomeTopBar extends StatelessWidget {
   const HomeTopBar({
     super.key,
     required this.user,
-    this.connection = 'Cloud',
     this.onNotifications,
     this.unreadCount = 0,
   });
 
   final User user;
-  final String connection;
   final VoidCallback? onNotifications;
 
   /// Number of unread notifications shown as a badge on the bell (hidden at 0).
@@ -68,37 +66,15 @@ class HomeTopBar extends StatelessWidget {
                     fontWeight: FontWeight.w500,
                   ),
                 ),
-                const SizedBox(height: AppSpacing.xs),
-                Row(
-                  children: [
-                    Flexible(
-                      child: Text(
-                        connection,
-                        style: context.text.titleMedium
-                            ?.copyWith(fontWeight: FontWeight.w700),
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                    ),
-                    const SizedBox(width: AppSpacing.sm),
-                    Container(
-                      width: 8,
-                      height: 8,
-                      decoration: BoxDecoration(
-                        color: context.colors.primary,
-                        shape: BoxShape.circle,
-                        boxShadow: [
-                          BoxShadow(
-                            color: context.colors.primary.withValues(alpha: 0.4),
-                            blurRadius: 8,
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
               ],
             ),
           ),
+          const SizedBox(
+            width: 48,
+            height: 48,
+            child: Center(child: ConnectionModeBadge()),
+          ),
+          const SizedBox(width: AppSpacing.sm),
           _NotificationBell(
             unreadCount: unreadCount,
             onPressed: onNotifications,

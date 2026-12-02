@@ -40,10 +40,6 @@ class _HomePageState extends ConsumerState<HomePage> with RefreshOnShow {
     final userAsync = ref.watch(currentUserProvider);
     final settingsAsync = ref.watch(appSettingsProvider);
     final user = userAsync.value ?? _placeholderUser;
-    final connection = settingsAsync.maybeWhen(
-      data: (settings) => settings?.connectionModeLabel ?? 'Cloud',
-      orElse: () => 'Cloud',
-    );
     final showRecentActivity = settingsAsync.maybeWhen(
       data: (settings) => settings?.showRecentActivity ?? true,
       orElse: () => true,
@@ -67,7 +63,6 @@ class _HomePageState extends ConsumerState<HomePage> with RefreshOnShow {
     return AppScaffold(
       header: HomeTopBar(
         user: user,
-        connection: connection,
         unreadCount: unreadNotifications,
         onNotifications: () => context.push(Paths.notifications),
       ),

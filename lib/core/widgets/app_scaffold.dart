@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../theme/theme.dart';
-
 /// Back target for the left-edge swipe. [AppHeader] writes it; the scaffold
 /// reads it when the gesture ends, so custom back actions stay in sync
 /// without rebuilding the scaffold.

@@ -6,6 +6,8 @@ export 'app_scaffold.dart';
 export 'app_section_label.dart';
 export 'app_toggle.dart';
 export 'color_picker_sheet.dart';
+export 'connection_mode_badge.dart';
+export 'connection_mode_picker.dart';
 export 'grouped_list_card.dart';
 export 'icon_box.dart';
 export 'nav_tile_card.dart';

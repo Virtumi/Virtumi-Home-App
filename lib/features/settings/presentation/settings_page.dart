@@ -185,8 +185,7 @@ class SettingsPage extends ConsumerWidget {
                     title: 'Verbindungsart',
                     iconColor: p.accentBlue,
                     value: settings.connectionModeLabel,
-                    onTap: () =>
-                        _pickConnectionMode(context, settings, saveSettings),
+                    onTap: () => pickAndSaveConnectionMode(context, ref),
                   ),
                   SettingsRow.navigation(
                     icon: Symbols.new_releases,
@@ -296,23 +295,6 @@ class SettingsPage extends ConsumerWidget {
     }
   }
 
-  Future<void> _pickConnectionMode(
-    BuildContext context,
-    AppSettings settings,
-    Future<void> Function(AppSettings) save,
-  ) async {
-    const modes = ['cloud', 'direct'];
-    final picked = await showOptionPicker<String>(
-      context: context,
-      title: 'Verbindungsart',
-      options: modes,
-      labelOf: (mode) => mode == 'cloud' ? 'Cloud' : 'Lokales Netzwerk',
-      selected: settings.connectionMode,
-    );
-    if (picked != null && picked != settings.connectionMode) {
-      await save(settings.copyWith(connectionMode: picked));
-    }
-  }
 }
 
 Future<void> _onPinChanged(
