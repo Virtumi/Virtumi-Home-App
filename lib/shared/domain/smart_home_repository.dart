@@ -15,6 +15,9 @@ abstract interface class SmartHomeRepository {
 
   Future<List<Device>> getDevices(String roomId);
 
+  /// IPv4 addresses of devices visible to the current user (own and shared).
+  Future<List<String>> listDeviceIpAddresses();
+
   /// When [includeConnectivity] is false, skips the livecom lookup so UDP
   /// endpoint resolution stays fast.
   Future<Device?> getDevice(

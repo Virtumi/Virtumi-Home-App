@@ -455,6 +455,17 @@ class SupabaseSmartHomeRepository implements SmartHomeRepository {
   }
 
   @override
+  Future<List<String>> listDeviceIpAddresses() async {
+    requireUserId(_client);
+    final rows = await _client.from('devices').select('ip_address');
+    return [
+      for (final raw in rows)
+        if (raw['ip_address'] is String)
+          (raw['ip_address'] as String).trim(),
+    ].where((ip) => ip.isNotEmpty).toList();
+  }
+
+  @override
   Future<Device?> getDevice(
     String deviceId, {
     bool includeConnectivity = true,

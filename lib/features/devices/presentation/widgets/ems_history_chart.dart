@@ -9,6 +9,7 @@ import '../../../../core/widgets/widgets.dart';
 import '../../../../shared/models/models.dart';
 import '../../../../shared/providers/data_providers.dart';
 import '../../../rooms/presentation/widgets/device_card_text_styles.dart';
+import '../ems_history_axis.dart';
 import 'ems_metric_selector.dart';
 import 'ems_series_chart.dart';
 
@@ -45,11 +46,7 @@ class _EmsHistoryChartState extends ConsumerState<EmsHistoryChart> {
         children: [
           Row(
             children: [
-              Icon(
-                Symbols.show_chart,
-                color: context.colors.primary,
-                size: 22,
-              ),
+              Icon(Symbols.show_chart, color: context.colors.primary, size: 22),
               const SizedBox(width: AppSpacing.sm),
               Expanded(
                 child: Column(
@@ -132,9 +129,9 @@ class _ChartBody extends StatelessWidget {
       return Center(
         child: Text(
           'Verlauf nicht verfügbar',
-          style: DeviceCardTextStyles.caption(context).copyWith(
-            color: context.colors.error,
-          ),
+          style: DeviceCardTextStyles.caption(
+            context,
+          ).copyWith(color: context.colors.error),
         ),
       );
     }
@@ -191,14 +188,15 @@ class _AxisLabels extends StatelessWidget {
                     right: mark.emphasis ? 0 : null,
                     child: Text(
                       mark.label,
-                      style: DeviceCardTextStyles.caption(
-                        context,
-                        emphasis: mark.emphasis,
-                      ).copyWith(
-                        color: mark.emphasis
-                            ? context.colors.primary
-                            : context.colors.onSurfaceVariant,
-                      ),
+                      style:
+                          DeviceCardTextStyles.caption(
+                            context,
+                            emphasis: mark.emphasis,
+                          ).copyWith(
+                            color: mark.emphasis
+                                ? context.colors.primary
+                                : context.colors.onSurfaceVariant,
+                          ),
                     ),
                   ),
             ],
@@ -240,7 +238,9 @@ List<_AxisMark> _axisMarks(DateTime now) {
     if (!cursor.isBefore(now)) continue;
     if (now.difference(cursor) < const Duration(hours: 2)) continue;
     final fraction = cursor.difference(start).inMilliseconds / total;
-    final label = '${cursor.hour.toString().padLeft(2, '0')}:00';
+    final label = hour == 0
+        ? emsAxisDateLabel(cursor, withYear: cursor.year != start.year)
+        : '${cursor.hour.toString().padLeft(2, '0')}:00';
     marks.add(_AxisMark(label, fraction));
   }
   marks.add(const _AxisMark('Jetzt', 1, emphasis: true));

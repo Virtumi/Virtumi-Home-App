@@ -8,6 +8,7 @@ import '../../shared/providers/repository_providers.dart';
 import '../auth/auth_providers.dart';
 import '../navigation/start_route_providers.dart';
 import '../navigation/start_route_support.dart';
+import 'auto_connection_coordinator.dart';
 import 'preferences_service.dart';
 import 'theme_controller.dart';
 
@@ -101,6 +102,6 @@ class _AppSettingsBootstrapState extends ConsumerState<AppSettingsBootstrap> {
       });
     }
 
-    return widget.child;
+    return AutoConnectionCoordinator(child: widget.child);
   }
 }

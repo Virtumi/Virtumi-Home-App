@@ -25,3 +25,17 @@ final connectionModeProvider = Provider<String>((ref) {
 final isDirectConnectionProvider = Provider<bool>((ref) {
   return ref.watch(connectionModeProvider) == 'direct';
 });
+
+/// In-memory only. Set when the user picks a connection mode by hand so
+/// automatic switching waits until the app resumes or the network changes.
+class ManualConnectionHold extends Notifier<bool> {
+  @override
+  bool build() => false;
+
+  void hold() => state = true;
+
+  void release() => state = false;
+}
+
+final manualConnectionHoldProvider =
+    NotifierProvider<ManualConnectionHold, bool>(ManualConnectionHold.new);

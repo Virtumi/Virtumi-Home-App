@@ -32,6 +32,10 @@ class ActivityTrackingSmartHomeRepository implements SmartHomeRepository {
   Future<List<Device>> getDevices(String roomId) => _inner.getDevices(roomId);
 
   @override
+  Future<List<String>> listDeviceIpAddresses() =>
+      _inner.listDeviceIpAddresses();
+
+  @override
   Future<Device?> getDevice(
     String deviceId, {
     bool includeConnectivity = true,

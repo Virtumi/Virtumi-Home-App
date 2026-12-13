@@ -13,6 +13,7 @@ class AppSettings {
     this.pinEnabled = false,
     this.twoFactorEnabled = false,
     this.connectionMode = 'cloud',
+    this.autoConnectionEnabled = false,
     this.startRoute = Paths.home,
     this.showRecentActivity = true,
     this.showFavorites = true,
@@ -25,6 +26,10 @@ class AppSettings {
   final bool pinEnabled;
   final bool twoFactorEnabled;
   final String connectionMode;
+
+  /// When true, [connectionMode] follows the phone's LAN segment.
+  /// A manual choice still applies until the app resumes or the network changes.
+  final bool autoConnectionEnabled;
 
   /// GoRouter location opened after login / cold start (default: [Paths.home]).
   final String startRoute;
@@ -54,6 +59,7 @@ class AppSettings {
     bool? pinEnabled,
     bool? twoFactorEnabled,
     String? connectionMode,
+    bool? autoConnectionEnabled,
     String? startRoute,
     bool? showRecentActivity,
     bool? showFavorites,
@@ -66,6 +72,8 @@ class AppSettings {
       pinEnabled: pinEnabled ?? this.pinEnabled,
       twoFactorEnabled: twoFactorEnabled ?? this.twoFactorEnabled,
       connectionMode: connectionMode ?? this.connectionMode,
+      autoConnectionEnabled:
+          autoConnectionEnabled ?? this.autoConnectionEnabled,
       startRoute: startRoute ?? this.startRoute,
       showRecentActivity: showRecentActivity ?? this.showRecentActivity,
       showFavorites: showFavorites ?? this.showFavorites,

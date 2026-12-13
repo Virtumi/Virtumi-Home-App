@@ -180,6 +180,15 @@ class SettingsPage extends ConsumerWidget {
                       settings.copyWith(showFavorites: v),
                     ),
                   ),
+                  SettingsRow.toggle(
+                    icon: Symbols.autorenew,
+                    title: 'Automatische Verbindung aktiv',
+                    iconColor: p.accentTeal,
+                    value: settings.autoConnectionEnabled,
+                    onChanged: (v) => saveSettings(
+                      settings.copyWith(autoConnectionEnabled: v),
+                    ),
+                  ),
                   SettingsRow.navigation(
                     icon: Symbols.cloud_sync,
                     title: 'Verbindungsart',

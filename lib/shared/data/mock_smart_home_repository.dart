@@ -101,6 +101,14 @@ class MockSmartHomeRepository implements SmartHomeRepository {
   }
 
   @override
+  Future<List<String>> listDeviceIpAddresses() async {
+    return [
+      for (final device in _store.devices)
+        if (device.ipAddress.trim().isNotEmpty) device.ipAddress.trim(),
+    ];
+  }
+
+  @override
   Future<Device?> getDevice(
     String deviceId, {
     bool includeConnectivity = true,

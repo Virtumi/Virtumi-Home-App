@@ -8,6 +8,7 @@ import '../../../core/widgets/widgets.dart';
 import '../../../shared/models/models.dart';
 import '../../../shared/providers/data_providers.dart';
 import '../../rooms/presentation/widgets/device_card_text_styles.dart';
+import 'ems_history_axis.dart';
 import 'widgets/ems_metric_selector.dart';
 import 'widgets/ems_series_chart.dart';
 
@@ -44,6 +45,7 @@ class _EmsHistoryPageState extends ConsumerState<EmsHistoryPage> {
   late DateTime _visibleEnd;
   final Set<EmsHistoryMetric> _metrics = {EmsHistoryMetric.aqi};
   _ChartFocus? _focus;
+  DateTime? _probeAt;
   bool _rangeError = false;
   bool _followLatest = true;
 
@@ -61,10 +63,10 @@ class _EmsHistoryPageState extends ConsumerState<EmsHistoryPage> {
   }
 
   EmsHistoryQuery get _query => EmsHistoryQuery(
-        deviceId: widget.deviceId,
-        start: _appliedStart,
-        end: _appliedEnd,
-      );
+    deviceId: widget.deviceId,
+    start: _appliedStart,
+    end: _appliedEnd,
+  );
 
   Duration get _minSpan {
     final full = _appliedEnd.difference(_appliedStart);
@@ -78,7 +80,8 @@ class _EmsHistoryPageState extends ConsumerState<EmsHistoryPage> {
     var nextEnd = end;
     final minSpan = _minSpan;
     if (nextEnd.difference(nextStart) < minSpan) {
-      final midUs = nextStart.microsecondsSinceEpoch +
+      final midUs =
+          nextStart.microsecondsSinceEpoch +
           nextEnd.difference(nextStart).inMicroseconds ~/ 2;
       final half = minSpan.inMicroseconds ~/ 2;
       nextStart = DateTime.fromMicrosecondsSinceEpoch(midUs - half);
@@ -154,8 +157,8 @@ class _EmsHistoryPageState extends ConsumerState<EmsHistoryPage> {
     final fullUs = _appliedEnd.difference(_appliedStart).inMicroseconds;
     final minUs = _minSpan.inMicroseconds;
     final nextUs = (spanUs / scale).round().clamp(minUs, fullUs);
-    final anchor = _visibleStart.microsecondsSinceEpoch +
-        (spanUs * fraction).round();
+    final anchor =
+        _visibleStart.microsecondsSinceEpoch + (spanUs * fraction).round();
     final startUs = anchor - (nextUs * fraction).round();
     setState(() {
       _followLatest = false;
@@ -169,7 +172,9 @@ class _EmsHistoryPageState extends ConsumerState<EmsHistoryPage> {
   void _pan(double fraction) {
     if (fraction == 0) return;
     final span = _visibleEnd.difference(_visibleStart);
-    final shift = Duration(microseconds: (span.inMicroseconds * fraction).round());
+    final shift = Duration(
+      microseconds: (span.inMicroseconds * fraction).round(),
+    );
     setState(() {
       _followLatest = false;
       _setVisible(_visibleStart.add(shift), _visibleEnd.add(shift));
@@ -189,20 +194,25 @@ class _EmsHistoryPageState extends ConsumerState<EmsHistoryPage> {
       setState(() => _rangeError = true);
       return;
     }
-    setState(() {
-      _rangeError = false;
-      _appliedStart = _draftStart;
-      _appliedEnd = _draftEnd;
-      _visibleStart = _draftStart;
-      _visibleEnd = _draftEnd;
-      _followLatest = true;
-      _focus = null;
-    });
+    _applyRange(_draftStart, _draftEnd);
   }
 
   void _applyLast24Hours() {
     final end = DateTime.now();
-    final start = end.subtract(const Duration(hours: 24));
+    _applyRange(end.subtract(const Duration(hours: 24)), end);
+  }
+
+  void _applyToday() {
+    final now = DateTime.now();
+    _applyRange(DateTime(now.year, now.month, now.day), now);
+  }
+
+  void _applyLastDays(int days) {
+    final end = DateTime.now();
+    _applyRange(end.subtract(Duration(days: days)), end);
+  }
+
+  void _applyRange(DateTime start, DateTime end) {
     setState(() {
       _draftStart = start;
       _draftEnd = end;
@@ -210,10 +220,22 @@ class _EmsHistoryPageState extends ConsumerState<EmsHistoryPage> {
       _appliedEnd = end;
       _visibleStart = start;
       _visibleEnd = end;
-      _followLatest = true;
+      _followLatest = false;
       _focus = null;
+      _probeAt = null;
       _rangeError = false;
     });
+  }
+
+  void _onDoubleTap(double fraction) {
+    final fullUs = _appliedEnd.difference(_appliedStart).inMicroseconds;
+    final spanUs = _visibleEnd.difference(_visibleStart).inMicroseconds;
+    if (fullUs <= 0) return;
+    if (spanUs >= fullUs - 1000) {
+      _zoomAt(fraction, 4);
+    } else {
+      _showAll();
+    }
   }
 
   void _toggleMetric(EmsHistoryMetric metric) {
@@ -228,7 +250,11 @@ class _EmsHistoryPageState extends ConsumerState<EmsHistoryPage> {
     });
   }
 
-  void _focusOn(List<EmsHistoryPoint> points, EmsHistoryMetric metric, bool minimum) {
+  void _focusOn(
+    List<EmsHistoryPoint> points,
+    EmsHistoryMetric metric,
+    bool minimum,
+  ) {
     final point = extremeEmsPoint(
       points,
       metric,
@@ -332,7 +358,10 @@ class _EmsHistoryPageState extends ConsumerState<EmsHistoryPage> {
             onPickEndDate: () => _pickDate(false),
             onPickEndTime: () => _pickTime(false),
             onApply: _applyDraft,
+            onToday: _applyToday,
             onLast24Hours: _applyLast24Hours,
+            onLast7Days: () => _applyLastDays(7),
+            onLast30Days: () => _applyLastDays(30),
           ),
           const SizedBox(height: AppSpacing.cardGap),
           EmsMetricSelector(
@@ -359,12 +388,12 @@ class _EmsHistoryPageState extends ConsumerState<EmsHistoryPage> {
               ),
               const SizedBox(width: AppSpacing.sm),
               TextButton(onPressed: _showAll, child: const Text('Gesamt')),
-              const Spacer(),
-              Text(
-                'Mausrad, Ziehen oder Finger',
-                style: DeviceCardTextStyles.caption(context),
-              ),
             ],
+          ),
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+            'Halten und ziehen liest ab, Ziehen verschiebt, Aufziehen zoomt',
+            style: DeviceCardTextStyles.caption(context),
           ),
           if (range.truncated) ...[
             const SizedBox(height: AppSpacing.sm),
@@ -377,9 +406,9 @@ class _EmsHistoryPageState extends ConsumerState<EmsHistoryPage> {
             const SizedBox(height: AppSpacing.sm),
             Text(
               'Verlauf nicht verfügbar',
-              style: DeviceCardTextStyles.caption(context).copyWith(
-                color: context.colors.error,
-              ),
+              style: DeviceCardTextStyles.caption(
+                context,
+              ).copyWith(color: context.colors.error),
             ),
           ],
           const SizedBox(height: AppSpacing.cardGap),
@@ -407,6 +436,9 @@ class _EmsHistoryPageState extends ConsumerState<EmsHistoryPage> {
                   onPan: _pan,
                   onMinimum: () => _focusOn(range.points, metric, true),
                   onMaximum: () => _focusOn(range.points, metric, false),
+                  probeAt: _probeAt,
+                  onProbe: (at) => setState(() => _probeAt = at),
+                  onDoubleTap: _onDoubleTap,
                 ),
                 const SizedBox(height: AppSpacing.cardGap),
               ],
@@ -426,7 +458,10 @@ class _RangeCard extends StatelessWidget {
     required this.onPickEndDate,
     required this.onPickEndTime,
     required this.onApply,
+    required this.onToday,
     required this.onLast24Hours,
+    required this.onLast7Days,
+    required this.onLast30Days,
   });
 
   final DateTime start;
@@ -437,7 +472,10 @@ class _RangeCard extends StatelessWidget {
   final VoidCallback onPickEndDate;
   final VoidCallback onPickEndTime;
   final VoidCallback onApply;
+  final VoidCallback onToday;
   final VoidCallback onLast24Hours;
+  final VoidCallback onLast7Days;
+  final VoidCallback onLast30Days;
 
   @override
   Widget build(BuildContext context) {
@@ -465,24 +503,52 @@ class _RangeCard extends StatelessWidget {
             const SizedBox(height: AppSpacing.sm),
             Text(
               'Das Ende muss nach dem Start liegen.',
-              style: DeviceCardTextStyles.caption(context).copyWith(
-                color: context.colors.error,
-              ),
+              style: DeviceCardTextStyles.caption(
+                context,
+              ).copyWith(color: context.colors.error),
             ),
           ],
           const SizedBox(height: AppSpacing.gutter),
-          Row(
+          Wrap(
+            spacing: AppSpacing.sm,
+            runSpacing: AppSpacing.sm,
             children: [
-              TextButton(
-                onPressed: onLast24Hours,
-                child: const Text('Letzte 24 Stunden'),
-              ),
-              const Spacer(),
-              FilledButton(onPressed: onApply, child: const Text('Anwenden')),
+              _RangeChip(label: 'Heute', onPressed: onToday),
+              _RangeChip(label: 'Letzte 24 Stunden', onPressed: onLast24Hours),
+              _RangeChip(label: '7 Tage', onPressed: onLast7Days),
+              _RangeChip(label: '30 Tage', onPressed: onLast30Days),
             ],
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          Align(
+            alignment: Alignment.centerRight,
+            child: FilledButton(
+              onPressed: onApply,
+              child: const Text('Anwenden'),
+            ),
           ),
         ],
       ),
+    );
+  }
+}
+
+class _RangeChip extends StatelessWidget {
+  const _RangeChip({required this.label, required this.onPressed});
+
+  final String label;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    return OutlinedButton(
+      style: OutlinedButton.styleFrom(
+        minimumSize: const Size(48, 44),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        visualDensity: VisualDensity.standard,
+      ),
+      onPressed: onPressed,
+      child: Text(label),
     );
   }
 }
@@ -537,6 +603,9 @@ class _MetricChartCard extends StatelessWidget {
     required this.onPan,
     required this.onMinimum,
     required this.onMaximum,
+    required this.probeAt,
+    required this.onProbe,
+    required this.onDoubleTap,
   });
 
   final EmsHistoryMetric metric;
@@ -544,6 +613,9 @@ class _MetricChartCard extends StatelessWidget {
   final DateTime windowStart;
   final DateTime windowEnd;
   final _ChartFocus? focus;
+  final DateTime? probeAt;
+  final ValueChanged<DateTime?> onProbe;
+  final ValueChanged<double> onDoubleTap;
   final void Function(double fraction, double scale) onZoom;
   final void Function(double fraction) onPan;
   final VoidCallback onMinimum;
@@ -558,7 +630,6 @@ class _MetricChartCard extends StatelessWidget {
           !point.loggedAt.isBefore(windowStart) &&
           !point.loggedAt.isAfter(windowEnd);
     });
-    final span = windowEnd.difference(windowStart);
     final latest = latestEmsPoint(points, metric);
     final latestValue = latest?.valueFor(metric);
 
@@ -589,35 +660,59 @@ class _MetricChartCard extends StatelessWidget {
             ),
           ],
           const SizedBox(height: AppSpacing.sm),
-          SizedBox(
-            height: 168,
-            child: _ChartViewport(
-              onZoom: onZoom,
-              onPan: onPan,
-              child: Stack(
+          LayoutBuilder(
+            builder: (context, constraints) {
+              final marks = emsWindowAxisMarks(
+                windowStart,
+                windowEnd,
+                maxDayMarks: _maxDayMarks(constraints.maxWidth),
+              );
+              return Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  EmsSeriesChart(
-                    metric: metric,
-                    points: points,
-                    windowStart: windowStart,
-                    windowEnd: windowEnd,
-                    color: color,
-                    dotColor: context.colors.onPrimary,
-                    focusAt: focus?.at ?? latest?.loggedAt,
-                  ),
-                  if (!hasVisible)
-                    Center(
-                      child: Text(
-                        'Keine Werte in diesem Ausschnitt',
-                        style: DeviceCardTextStyles.subtitle(context),
+                  SizedBox(
+                    height: 168,
+                    child: _ChartViewport(
+                      onZoom: onZoom,
+                      onPan: onPan,
+                      builder: (gate) => Stack(
+                        children: [
+                          EmsSeriesChart(
+                            metric: metric,
+                            points: points,
+                            windowStart: windowStart,
+                            windowEnd: windowEnd,
+                            color: color,
+                            dotColor: context.colors.onPrimary,
+                            focusAt: focus?.at ?? latest?.loggedAt,
+                            dayChanges: [
+                              for (final mark in marks)
+                                if (mark.dayChange) mark.at,
+                            ],
+                            probeAt: probeAt,
+                            onProbe: onProbe,
+                            onDoubleTap: onDoubleTap,
+                            gestureGate: gate,
+                          ),
+                          if (!hasVisible)
+                            IgnorePointer(
+                              child: Center(
+                                child: Text(
+                                  'Keine Werte in diesem Ausschnitt',
+                                  style: DeviceCardTextStyles.subtitle(context),
+                                ),
+                              ),
+                            ),
+                        ],
                       ),
                     ),
+                  ),
+                  const SizedBox(height: AppSpacing.sm),
+                  _WindowAxis(marks: marks),
                 ],
-              ),
-            ),
+              );
+            },
           ),
-          const SizedBox(height: AppSpacing.sm),
-          _WindowAxis(start: windowStart, end: windowEnd, span: span),
           if (focus != null) ...[
             const SizedBox(height: AppSpacing.sm),
             Text(
@@ -636,18 +731,19 @@ class _ChartViewport extends StatefulWidget {
   const _ChartViewport({
     required this.onZoom,
     required this.onPan,
-    required this.child,
+    required this.builder,
   });
 
   final void Function(double fraction, double scale) onZoom;
   final void Function(double fraction) onPan;
-  final Widget child;
+  final Widget Function(EmsChartGestureGate gate) builder;
 
   @override
   State<_ChartViewport> createState() => _ChartViewportState();
 }
 
 class _ChartViewportState extends State<_ChartViewport> {
+  final _gate = EmsChartGestureGate();
   double _pinchScale = 1;
 
   @override
@@ -668,6 +764,7 @@ class _ChartViewportState extends State<_ChartViewport> {
       onPointerMove: (event) {
         if (event.kind != PointerDeviceKind.mouse) return;
         if (event.buttons != kPrimaryButton) return;
+        if (_gate.scrubbing || !_gate.pan) return;
         final box = context.findRenderObject() as RenderBox?;
         if (box == null || !box.hasSize || box.size.width <= 0) return;
         widget.onPan(-event.delta.dx / box.size.width);
@@ -683,51 +780,131 @@ class _ChartViewportState extends State<_ChartViewport> {
           final box = context.findRenderObject() as RenderBox?;
           if (box == null || !box.hasSize || box.size.width <= 0) return;
           if (details.pointerCount >= 2) {
+            _gate.scrubbing = false;
+            _gate.pan = false;
             if (_pinchScale == 0 || details.scale == 0) return;
             final step = details.scale / _pinchScale;
             _pinchScale = details.scale;
-            final fraction =
-                (details.localFocalPoint.dx / box.size.width).clamp(0.0, 1.0);
+            final fraction = (details.localFocalPoint.dx / box.size.width)
+                .clamp(0.0, 1.0);
             widget.onZoom(fraction, step);
-          } else {
+          } else if (!_gate.scrubbing && _gate.pan) {
             widget.onPan(-details.focalPointDelta.dx / box.size.width);
           }
         },
         onScaleEnd: (_) => _pinchScale = 1,
-        child: widget.child,
+        child: widget.builder(_gate),
       ),
     );
   }
 }
 
-class _WindowAxis extends StatelessWidget {
-  const _WindowAxis({
-    required this.start,
-    required this.end,
-    required this.span,
-  });
+/// How many midnight labels fit across [width] without crowding.
+int _maxDayMarks(double width) {
+  if (!width.isFinite) return 8;
+  const gap = 48.0;
+  final plotWidth = width - emsChartPlotLeft - emsChartPlotRightInset;
+  if (plotWidth < gap) return 0;
+  return plotWidth ~/ gap;
+}
 
-  final DateTime start;
-  final DateTime end;
-  final Duration span;
+class _WindowAxis extends StatelessWidget {
+  const _WindowAxis({required this.marks});
+
+  final List<EmsAxisMark> marks;
 
   @override
   Widget build(BuildContext context) {
-    final mid = start.add(Duration(microseconds: span.inMicroseconds ~/ 2));
-    final style = DeviceCardTextStyles.caption(context);
-    return Row(
-      children: [
-        Text(_formatAxis(start, span), style: style),
-        Expanded(
-          child: Text(
-            _formatAxis(mid, span),
-            style: style,
-            textAlign: TextAlign.center,
-          ),
-        ),
-        Text(_formatAxis(end, span), style: style),
-      ],
+    final timeStyle = DeviceCardTextStyles.caption(context);
+    final dayStyle = timeStyle.copyWith(color: context.colors.onSurface);
+    final days = [
+      for (final mark in marks)
+        if (mark.dayChange) mark,
+    ];
+    return SizedBox(
+      height: days.isEmpty ? 18 : 36,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final width = constraints.maxWidth;
+          final occupied = [
+            for (final day in days) emsChartPlotX(width, day.fraction),
+            for (final mark in marks)
+              if (mark.anchor == EmsAxisAnchor.start)
+                emsChartPlotLeft + _textWidth(mark.label, timeStyle) / 2
+              else if (mark.anchor == EmsAxisAnchor.end)
+                width -
+                    emsChartPlotRightInset -
+                    _textWidth(mark.label, timeStyle) / 2,
+          ];
+          final times = [
+            for (final mark in marks)
+              if (!mark.dayChange &&
+                  (mark.anchor != EmsAxisAnchor.point ||
+                      _clearOf(emsChartPlotX(width, mark.fraction), occupied)))
+                mark,
+          ];
+          return Stack(
+            children: [
+              for (final day in days)
+                Positioned(
+                  top: 0,
+                  left: _centeredLeft(day.label, day.fraction, width, dayStyle),
+                  child: Text(day.label, style: dayStyle),
+                ),
+              for (final time in times)
+                Positioned(
+                  top: days.isEmpty ? 0 : 18,
+                  left: time.anchor == EmsAxisAnchor.end
+                      ? null
+                      : time.anchor == EmsAxisAnchor.start
+                      ? emsChartPlotLeft
+                      : _centeredLeft(
+                          time.label,
+                          time.fraction,
+                          width,
+                          timeStyle,
+                        ),
+                  right: time.anchor == EmsAxisAnchor.end
+                      ? emsChartPlotRightInset
+                      : null,
+                  child: Text(time.label, style: timeStyle),
+                ),
+            ],
+          );
+        },
+      ),
     );
+  }
+
+  bool _clearOf(double x, List<double> occupied) {
+    for (final previous in occupied) {
+      if ((x - previous).abs() < 48) return false;
+    }
+    return true;
+  }
+
+  double _centeredLeft(
+    String label,
+    double fraction,
+    double width,
+    TextStyle style,
+  ) {
+    final labelWidth = _textWidth(label, style);
+    final available = width - labelWidth;
+    if (available <= 0) return 0;
+    return (emsChartPlotX(width, fraction) - labelWidth / 2).clamp(
+      0.0,
+      available,
+    );
+  }
+
+  double _textWidth(String label, TextStyle style) {
+    final painter = TextPainter(
+      text: TextSpan(text: label, style: style),
+      textDirection: TextDirection.ltr,
+      maxLines: 1,
+    )..layout();
+    return painter.width;
   }
 }
 
@@ -749,9 +926,3 @@ String _formatClock(DateTime time) => '${_two(time.hour)}:${_two(time.minute)}';
 
 String _formatStamp(DateTime time) =>
     '${_formatDate(time)} ${_formatClock(time)}';
-
-String _formatAxis(DateTime time, Duration span) {
-  final clock = _formatClock(time);
-  if (span.inHours >= 24) return '${_two(time.day)}.${_two(time.month)}. $clock';
-  return clock;
-}

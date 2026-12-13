@@ -141,6 +141,8 @@ class PreferencesService {
       pinEnabled: stored?['pinEnabled'] as bool? ?? false,
       twoFactorEnabled: stored?['twoFactorEnabled'] as bool? ?? false,
       connectionMode: stored?['connectionMode'] as String? ?? 'cloud',
+      autoConnectionEnabled:
+          stored?['autoConnectionEnabled'] as bool? ?? false,
       showRecentActivity: stored?['showRecentActivity'] as bool? ?? true,
       showFavorites: stored?['showFavorites'] as bool? ?? true,
       startRoute: stored?['startRoute'] as String? ??
@@ -168,6 +170,7 @@ class PreferencesService {
       'pinEnabled': settings.pinEnabled,
       'twoFactorEnabled': settings.twoFactorEnabled,
       'connectionMode': settings.connectionMode,
+      'autoConnectionEnabled': settings.autoConnectionEnabled,
       'showRecentActivity': settings.showRecentActivity,
       'showFavorites': settings.showFavorites,
       'startRoute': settings.startRoute,
