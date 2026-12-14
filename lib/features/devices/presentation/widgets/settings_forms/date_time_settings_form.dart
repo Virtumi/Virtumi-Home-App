@@ -49,6 +49,33 @@ class DateTimeSettingsForm extends StatelessWidget {
             accent: AppColors.accentIndigo,
             filled: true,
           ),
+        const AppSectionLabel('Aktuelle Gerätezeit'),
+        GroupedListCard(
+          children: [
+            SettingsRow(
+              icon: Symbols.calendar_month,
+              title: 'Datum',
+              iconColor: p.accentIndigo,
+              trailing: Text(
+                _formatDeviceDate(config.deviceDate),
+                style: context.text.bodyMedium?.copyWith(
+                  color: context.colors.onSurfaceVariant,
+                ),
+              ),
+            ),
+            SettingsRow(
+              icon: Symbols.schedule,
+              title: 'Uhrzeit',
+              iconColor: p.accentIndigo,
+              trailing: Text(
+                _formatDeviceTime(config.deviceTime),
+                style: context.text.bodyMedium?.copyWith(
+                  color: context.colors.onSurfaceVariant,
+                ),
+              ),
+            ),
+          ],
+        ),
         const AppSectionLabel('Synchronisierung'),
         GroupedListCard(
           children: [
@@ -94,4 +121,17 @@ class DateTimeSettingsForm extends StatelessWidget {
       ],
     );
   }
+}
+
+String _formatDeviceDate(String raw) {
+  final value = raw.length >= 10 ? raw.substring(0, 10) : raw;
+  final match = RegExp(r'^(\d{4})-(\d{2})-(\d{2})$').firstMatch(value);
+  if (match == null) return raw.isEmpty ? '—' : raw;
+  return '${match.group(3)}.${match.group(2)}.${match.group(1)}';
+}
+
+String _formatDeviceTime(String raw) {
+  if (raw.isEmpty) return '—';
+  final match = RegExp(r'^(\d{2}:\d{2}:\d{2})').firstMatch(raw);
+  return match?.group(1) ?? raw;
 }

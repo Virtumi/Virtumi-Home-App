@@ -29,6 +29,7 @@ const deviceIdTables = [
   'cp_btn_requests',
   'matter_requests',
   'update_requests',
+  'datetime_requests',
 ];
 
 class DeviceHierarchyIds {

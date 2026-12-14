@@ -13,6 +13,8 @@ class DateTimeConfig {
     this.dateFormat = 'DD.MM.YYYY',
     this.manualDate = '',
     this.manualTime = '',
+    this.deviceDate = '',
+    this.deviceTime = '',
   });
 
   final bool automatic;
@@ -32,6 +34,12 @@ class DateTimeConfig {
   final String manualDate;
   final String manualTime;
 
+  /// Current device clock from the last read. Display only; saving settings
+  /// does not write these back as a new setpoint.
+  /// [deviceDate] is `YYYY-MM-DD`, [deviceTime] is `HH:MM:SS`.
+  final String deviceDate;
+  final String deviceTime;
+
   DateTimeConfig copyWith({
     bool? automatic,
     String? timezone,
@@ -42,6 +50,8 @@ class DateTimeConfig {
     String? dateFormat,
     String? manualDate,
     String? manualTime,
+    String? deviceDate,
+    String? deviceTime,
   }) {
     return DateTimeConfig(
       automatic: automatic ?? this.automatic,
@@ -53,6 +63,8 @@ class DateTimeConfig {
       dateFormat: dateFormat ?? this.dateFormat,
       manualDate: manualDate ?? this.manualDate,
       manualTime: manualTime ?? this.manualTime,
+      deviceDate: deviceDate ?? this.deviceDate,
+      deviceTime: deviceTime ?? this.deviceTime,
     );
   }
 }

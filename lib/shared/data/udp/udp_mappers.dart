@@ -34,6 +34,8 @@ DateTimeConfig mapDateTimeConfigFromUdp(Map<String, dynamic>? json) {
     secondaryNtpServer: json['ntp_server_2'] as String? ?? '',
     manualDate: date ?? '',
     manualTime: time != null && time.length >= 5 ? time.substring(0, 5) : '',
+    deviceDate: date ?? '',
+    deviceTime: time ?? '',
   );
 }
 

@@ -143,8 +143,65 @@ class SupabaseDeviceConfigRepository implements DeviceConfigRepository {
 
   @override
   Future<DateTimeConfig> getDateTimeConfig(String deviceId) async {
-    final row = await _row('device_datetime_settings', deviceId);
+    final before = await _row('device_datetime_settings', deviceId);
+    await _requestDeviceClock(deviceId);
+    final row = await _awaitDeviceClock(deviceId, before);
     return mapDateTimeConfig(row);
+  }
+
+  /// Asks the device for its current clock. The firmware only reacts to
+  /// UPDATE, so a missing row is inserted and then updated with command 1.
+  Future<void> _requestDeviceClock(String deviceId) async {
+    final userId = requireUserId(_client);
+    final existing = await _client
+        .from('datetime_requests')
+        .select('id')
+        .eq('device_id', deviceId)
+        .order('updated_at', ascending: false)
+        .limit(1);
+
+    final String id;
+    if (existing.isEmpty) {
+      final inserted = await _client
+          .from('datetime_requests')
+          .insert({
+            'device_id': deviceId,
+            'user_id': userId,
+            'command': 0,
+            'status': 'pending',
+          })
+          .select('id')
+          .single();
+      id = inserted['id'] as String;
+    } else {
+      id = existing.first['id'] as String;
+    }
+
+    await _client.from('datetime_requests').update({
+      'command': 1,
+      'status': 'pending',
+      'updated_at': DateTime.now().toUtc().toIso8601String(),
+    }).eq('id', id);
+  }
+
+  /// The device writes the clock into device_datetime_settings and does not
+  /// set a request status. After 15 seconds the last stored row is used.
+  Future<Map<String, dynamic>?> _awaitDeviceClock(
+    String deviceId,
+    Map<String, dynamic>? before,
+  ) async {
+    final previous = before?['updated_at'] as String?;
+    final deadline = DateTime.now().add(const Duration(seconds: 15));
+    var latest = before;
+
+    while (DateTime.now().isBefore(deadline)) {
+      await Future<void>.delayed(const Duration(seconds: 1));
+      latest = await _row('device_datetime_settings', deviceId);
+      if (_isNewerTimestamp(latest?['updated_at'] as String?, previous)) {
+        return latest;
+      }
+    }
+    return latest;
   }
 
   @override
@@ -284,4 +341,13 @@ class SupabaseDeviceConfigRepository implements DeviceConfigRepository {
       ),
     );
   }
+}
+
+bool _isNewerTimestamp(String? next, String? previous) {
+  if (next == null || next.isEmpty) return false;
+  if (previous == null || previous.isEmpty) return true;
+  final nextAt = DateTime.tryParse(next);
+  final previousAt = DateTime.tryParse(previous);
+  if (nextAt == null || previousAt == null) return next != previous;
+  return nextAt.isAfter(previousAt);
 }
