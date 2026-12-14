@@ -37,13 +37,21 @@ DateTimeConfig mapDateTimeConfigFromUdp(Map<String, dynamic>? json) {
   );
 }
 
+/// Firmware sends Matter flags as `uint8_t` (0/1). Cloud rows use real bools.
+bool _udpFlag(dynamic value) {
+  if (value is bool) return value;
+  return intToBool(value is int ? value : int.tryParse('$value'));
+}
+
 MatterConfig mapMatterConfigFromUdp(Map<String, dynamic>? json) {
   if (json == null) return const MatterConfig();
 
+  final commissioned = _udpFlag(json['is_commissioned']);
+  final pairingActive = _udpFlag(json['pairing_active']);
+
   return MatterConfig(
-    enabled: intToBool(json['pairing_active'] as int?) ||
-        (json['is_commissioned'] as bool? ?? false),
-    paired: json['is_commissioned'] as bool? ?? false,
+    enabled: pairingActive || commissioned,
+    paired: commissioned,
     setupCode: json['setup_passcode']?.toString() ?? '',
     qrPayload: json['qr_code']?.toString() ?? '',
     fabricCount: 1,
