@@ -7,7 +7,10 @@ DateTimeConfig mapDateTimeConfig(Map<String, dynamic>? row) {
 
   final city = row['city'] as String?;
   final country = row['country'] as String?;
-  final label = [city, country].where((e) => e != null && e.isNotEmpty).join(', ');
+  final label = [
+    city,
+    country,
+  ].where((e) => e != null && e.isNotEmpty).join(', ');
 
   final date = row['date'] as String?;
   final time = row['time'] as String?;
@@ -21,8 +24,8 @@ DateTimeConfig mapDateTimeConfig(Map<String, dynamic>? row) {
     timezone: label.isNotEmpty
         ? label
         : (row['timezonename'] as String? ??
-            row['timezone'] as String? ??
-            'Berlin, Deutschland'),
+              row['timezone'] as String? ??
+              'Berlin, Deutschland'),
     timezoneTz: row['timezone'] as String? ?? 'CET-1CEST,M3.5.0,M10.5.0/3',
     ntpServer: row['ntp_server'] as String? ?? 'pool.ntp.org',
     secondaryNtpServer: row['ntp_server_2'] as String? ?? '',
@@ -121,7 +124,8 @@ Map<String, dynamic> generalUdpWritePayload(
     'rgb_color_g': (color >> 8) & 0xFF,
     'rgb_color_b': color & 0xFF,
     'brightness': config.brightness,
-    'cmd_date': config.specificDate ??
+    'cmd_date':
+        config.specificDate ??
         DateTime.now().toIso8601String().split('T').first,
     'cmd_start': '${config.startTime}:00',
     'cmd_end': '${config.endTime}:00',
@@ -165,17 +169,86 @@ Map<String, dynamic> dateTimePayload(
   };
 }
 
+/// Firmware sends Matter flags as `uint8_t` (0/1). Cloud rows use real bools.
+bool matterFlag(dynamic value) {
+  if (value is bool) return value;
+  if (value is int) return intToBool(value);
+  if (value is num) return intToBool(value.toInt());
+  return intToBool(int.tryParse('$value'));
+}
+
+int? matterInt(dynamic value) {
+  if (value == null) return null;
+  if (value is int) return value;
+  if (value is num) return value.toInt();
+  final text = value.toString().trim();
+  if (text.isEmpty) return null;
+  return int.tryParse(text);
+}
+
+String matterString(dynamic value) {
+  if (value == null) return '';
+  return value.toString();
+}
+
+List<String> matterPeers(dynamic value) {
+  if (value is! List) return const [];
+  return value
+      .map((entry) => entry?.toString().trim() ?? '')
+      .where((entry) => entry.isNotEmpty)
+      .toList();
+}
+
+/// Looks up [keys] in [json], then falls back to a case-insensitive match.
+dynamic matterValue(Map<String, dynamic> json, List<String> keys) {
+  for (final key in keys) {
+    if (json.containsKey(key) && json[key] != null) return json[key];
+  }
+
+  final lowered = {
+    for (final entry in json.entries) entry.key.toLowerCase(): entry.value,
+  };
+  for (final key in keys) {
+    final value = lowered[key.toLowerCase()];
+    if (value != null) return value;
+  }
+  return null;
+}
+
 MatterConfig mapMatterConfig(Map<String, dynamic>? row) {
   if (row == null) return const MatterConfig();
 
+  final commissioned = matterFlag(row['is_commissioned']);
+  final pairingActive = matterFlag(row['pairing_active']);
+  final threadConnected = matterFlag(row['thread_network_connected']);
+
   return MatterConfig(
-    enabled: intToBool(row['pairing_active'] as int?) ||
-        (row['is_commissioned'] as bool? ?? false),
-    paired: row['is_commissioned'] as bool? ?? false,
-    setupCode: row['setup_passcode'] as String? ?? '',
-    qrPayload: row['qr_code'] as String? ?? '',
+    enabled: pairingActive || commissioned,
+    paired: commissioned,
+    pairingActive: pairingActive,
+    setupCode: matterString(row['setup_passcode']),
+    qrPayload: matterString(row['qr_code']),
     fabricCount: 1,
-    threadEnabled: true,
+    threadEnabled: threadConnected,
+    deviceOnline: matterFlag(row['device_online']),
+    espnowMac: matterString(row['espnow_mac']),
+    vendorId: matterInt(row['vendor_id']) ?? 0,
+    productId: matterInt(row['product_id']) ?? 0,
+    discriminator: matterInt(row['discriminator']) ?? 0,
+    commissioningFlow: matterString(row['commissioning_flow']),
+    rendezvousInfo: matterString(row['rendezvous_info']),
+    threadNetworkConnected: threadConnected,
+    threadNetworkName: matterString(row['thread_network_name']),
+    threadPanId: matterInt(row['thread_pan_id']),
+    threadExtendedAddress: matterString(row['thread_extended_address']),
+    threadRole: matterString(row['thread_role']),
+    threadEui64: matterString(row['thread_eui64']),
+    threadMlEid: matterString(row['thread_ml_eid']),
+    threadExtPanId: matterString(row['thread_ext_pan_id']),
+    threadChannel: matterInt(row['thread_channel']),
+    threadCommReady: matterFlag(row['thread_comm_ready']),
+    threadCommPort: matterInt(row['thread_comm_port']),
+    threadPeers: matterPeers(row['thread_peers']),
   );
 }
 
@@ -275,7 +348,9 @@ GeneralConfig mapGeneralConfig(Map<String, dynamic>? row) {
     brightness: row['brightness'] as int? ?? 80,
     ledStatus: ledStateFromInt(row['led_state'] as int?),
     commandType: commandTypeFromMode(row['mode'] as int?),
-    startTime: start != null && start.length >= 5 ? start.substring(0, 5) : '18:00',
+    startTime: start != null && start.length >= 5
+        ? start.substring(0, 5)
+        : '18:00',
     endTime: end != null && end.length >= 5 ? end.substring(0, 5) : '23:00',
     specificDate: row['cmd_date'] as String?,
   );

@@ -35,6 +35,7 @@ class AppRoute {
   static const String dateTime = 'dateTime';
   static const String network = 'network';
   static const String matter = 'matter';
+  static const String matterInfo = 'matterInfo';
   static const String cloud = 'cloud';
   static const String virtumiCloud = 'virtumiCloud';
   static const String mqttCloud = 'mqttCloud';
@@ -81,6 +82,8 @@ class Paths {
   static String dateTime(String deviceId) => '/home/device/$deviceId/datetime';
   static String network(String deviceId) => '/home/device/$deviceId/network';
   static String matter(String deviceId) => '/home/device/$deviceId/matter';
+  static String matterInfo(String deviceId) =>
+      '/home/device/$deviceId/matter/info';
   static String cloud(String deviceId) => '/home/device/$deviceId/cloud';
   static String virtumiCloud(String deviceId) =>
       '/home/device/$deviceId/cloud/virtumi';
@@ -102,8 +105,7 @@ class Paths {
       '/home/device/$deviceId/led-triggers';
   static String deviceData(String deviceId) =>
       '/home/device/$deviceId/sensor-data';
-  static String emsHistory(String deviceId) =>
-      '/home/device/$deviceId/history';
+  static String emsHistory(String deviceId) => '/home/device/$deviceId/history';
   static String ledStripSettings(String deviceId) =>
       '/home/device/$deviceId/general/led-strip-settings';
 }

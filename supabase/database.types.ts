@@ -1512,7 +1512,9 @@ export type Database = {
           commissioning_flow: string
           created_at: string | null
           device_id: string
+          device_online: number
           discriminator: number
+          espnow_mac: string | null
           id: string
           is_commissioned: boolean
           pairing_active: number
@@ -1520,6 +1522,18 @@ export type Database = {
           qr_code: string | null
           rendezvous_info: string
           setup_passcode: string
+          thread_channel: number | null
+          thread_comm_port: number | null
+          thread_comm_ready: number
+          thread_eui64: string | null
+          thread_ext_pan_id: string | null
+          thread_extended_address: string | null
+          thread_ml_eid: string | null
+          thread_network_connected: number
+          thread_network_name: string | null
+          thread_pan_id: number | null
+          thread_peers: Json
+          thread_role: string | null
           updated_at: string | null
           user_id: string
           vendor_id: number
@@ -1528,7 +1542,9 @@ export type Database = {
           commissioning_flow?: string
           created_at?: string | null
           device_id: string
+          device_online?: number
           discriminator?: number
+          espnow_mac?: string | null
           id?: string
           is_commissioned?: boolean
           pairing_active?: number
@@ -1536,6 +1552,18 @@ export type Database = {
           qr_code?: string | null
           rendezvous_info?: string
           setup_passcode?: string
+          thread_channel?: number | null
+          thread_comm_port?: number | null
+          thread_comm_ready?: number
+          thread_eui64?: string | null
+          thread_ext_pan_id?: string | null
+          thread_extended_address?: string | null
+          thread_ml_eid?: string | null
+          thread_network_connected?: number
+          thread_network_name?: string | null
+          thread_pan_id?: number | null
+          thread_peers?: Json
+          thread_role?: string | null
           updated_at?: string | null
           user_id: string
           vendor_id?: number
@@ -1544,7 +1572,9 @@ export type Database = {
           commissioning_flow?: string
           created_at?: string | null
           device_id?: string
+          device_online?: number
           discriminator?: number
+          espnow_mac?: string | null
           id?: string
           is_commissioned?: boolean
           pairing_active?: number
@@ -1552,6 +1582,18 @@ export type Database = {
           qr_code?: string | null
           rendezvous_info?: string
           setup_passcode?: string
+          thread_channel?: number | null
+          thread_comm_port?: number | null
+          thread_comm_ready?: number
+          thread_eui64?: string | null
+          thread_ext_pan_id?: string | null
+          thread_extended_address?: string | null
+          thread_ml_eid?: string | null
+          thread_network_connected?: number
+          thread_network_name?: string | null
+          thread_pan_id?: number | null
+          thread_peers?: Json
+          thread_role?: string | null
           updated_at?: string | null
           user_id?: string
           vendor_id?: number

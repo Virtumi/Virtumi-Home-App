@@ -75,20 +75,62 @@ class MatterConfig {
   const MatterConfig({
     this.enabled = false,
     this.paired = false,
+    this.pairingActive = false,
     this.setupCode = '',
     this.qrPayload = '',
     this.fabricCount = 0,
     this.threadEnabled = false,
+    this.deviceOnline = false,
+    this.espnowMac = '',
+    this.vendorId = 0,
+    this.productId = 0,
+    this.discriminator = 0,
+    this.commissioningFlow = '',
+    this.rendezvousInfo = '',
+    this.threadNetworkConnected = false,
+    this.threadNetworkName = '',
+    this.threadPanId,
+    this.threadExtendedAddress = '',
+    this.threadRole = '',
+    this.threadEui64 = '',
+    this.threadMlEid = '',
+    this.threadExtPanId = '',
+    this.threadChannel,
+    this.threadCommReady = false,
+    this.threadCommPort,
+    this.threadPeers = const [],
   });
 
   final bool enabled;
   final bool paired;
+  final bool pairingActive;
   final String setupCode;
 
   /// Raw Matter onboarding payload encoded in the pairing QR code.
   final String qrPayload;
   final int fabricCount;
   final bool threadEnabled;
+
+  final bool deviceOnline;
+  final String espnowMac;
+  final int vendorId;
+  final int productId;
+  final int discriminator;
+  final String commissioningFlow;
+  final String rendezvousInfo;
+
+  final bool threadNetworkConnected;
+  final String threadNetworkName;
+  final int? threadPanId;
+  final String threadExtendedAddress;
+  final String threadRole;
+  final String threadEui64;
+  final String threadMlEid;
+  final String threadExtPanId;
+  final int? threadChannel;
+  final bool threadCommReady;
+  final int? threadCommPort;
+  final List<String> threadPeers;
 
   /// True when the device provided a QR payload or a manual setup code.
   bool get hasPairingData =>
@@ -97,18 +139,60 @@ class MatterConfig {
   MatterConfig copyWith({
     bool? enabled,
     bool? paired,
+    bool? pairingActive,
     String? setupCode,
     String? qrPayload,
     int? fabricCount,
     bool? threadEnabled,
+    bool? deviceOnline,
+    String? espnowMac,
+    int? vendorId,
+    int? productId,
+    int? discriminator,
+    String? commissioningFlow,
+    String? rendezvousInfo,
+    bool? threadNetworkConnected,
+    String? threadNetworkName,
+    int? threadPanId,
+    String? threadExtendedAddress,
+    String? threadRole,
+    String? threadEui64,
+    String? threadMlEid,
+    String? threadExtPanId,
+    int? threadChannel,
+    bool? threadCommReady,
+    int? threadCommPort,
+    List<String>? threadPeers,
   }) {
     return MatterConfig(
       enabled: enabled ?? this.enabled,
       paired: paired ?? this.paired,
+      pairingActive: pairingActive ?? this.pairingActive,
       setupCode: setupCode ?? this.setupCode,
       qrPayload: qrPayload ?? this.qrPayload,
       fabricCount: fabricCount ?? this.fabricCount,
       threadEnabled: threadEnabled ?? this.threadEnabled,
+      deviceOnline: deviceOnline ?? this.deviceOnline,
+      espnowMac: espnowMac ?? this.espnowMac,
+      vendorId: vendorId ?? this.vendorId,
+      productId: productId ?? this.productId,
+      discriminator: discriminator ?? this.discriminator,
+      commissioningFlow: commissioningFlow ?? this.commissioningFlow,
+      rendezvousInfo: rendezvousInfo ?? this.rendezvousInfo,
+      threadNetworkConnected:
+          threadNetworkConnected ?? this.threadNetworkConnected,
+      threadNetworkName: threadNetworkName ?? this.threadNetworkName,
+      threadPanId: threadPanId ?? this.threadPanId,
+      threadExtendedAddress:
+          threadExtendedAddress ?? this.threadExtendedAddress,
+      threadRole: threadRole ?? this.threadRole,
+      threadEui64: threadEui64 ?? this.threadEui64,
+      threadMlEid: threadMlEid ?? this.threadMlEid,
+      threadExtPanId: threadExtPanId ?? this.threadExtPanId,
+      threadChannel: threadChannel ?? this.threadChannel,
+      threadCommReady: threadCommReady ?? this.threadCommReady,
+      threadCommPort: threadCommPort ?? this.threadCommPort,
+      threadPeers: threadPeers ?? this.threadPeers,
     );
   }
 }

@@ -13,7 +13,10 @@ DateTimeConfig mapDateTimeConfigFromUdp(Map<String, dynamic>? json) {
 
   final city = json['city'] as String?;
   final country = json['country'] as String?;
-  final label = [city, country].where((e) => e != null && e.isNotEmpty).join(', ');
+  final label = [
+    city,
+    country,
+  ].where((e) => e != null && e.isNotEmpty).join(', ');
 
   final date = json['date'] as String?;
   final time = json['time'] as String?;
@@ -27,8 +30,8 @@ DateTimeConfig mapDateTimeConfigFromUdp(Map<String, dynamic>? json) {
     timezone: label.isNotEmpty
         ? label
         : (json['timezonename'] as String? ??
-            json['timezone'] as String? ??
-            'Berlin, Deutschland'),
+              json['timezone'] as String? ??
+              'Berlin, Deutschland'),
     timezoneTz: json['timezone'] as String? ?? 'Europe/Berlin',
     ntpServer: json['ntp_server'] as String? ?? 'pool.ntp.org',
     secondaryNtpServer: json['ntp_server_2'] as String? ?? '',
@@ -39,25 +42,76 @@ DateTimeConfig mapDateTimeConfigFromUdp(Map<String, dynamic>? json) {
   );
 }
 
-/// Firmware sends Matter flags as `uint8_t` (0/1). Cloud rows use real bools.
-bool _udpFlag(dynamic value) {
-  if (value is bool) return value;
-  return intToBool(value is int ? value : int.tryParse('$value'));
-}
-
 MatterConfig mapMatterConfigFromUdp(Map<String, dynamic>? json) {
   if (json == null) return const MatterConfig();
 
-  final commissioned = _udpFlag(json['is_commissioned']);
-  final pairingActive = _udpFlag(json['pairing_active']);
+  final commissioned = matterFlag(
+    matterValue(json, const ['matter_commissioned', 'is_commissioned']),
+  );
+  final pairingActive = matterFlag(
+    matterValue(json, const ['matter_pairing_active', 'pairing_active']),
+  );
+  final threadConnected = matterFlag(
+    matterValue(json, const ['thread_network_connected']),
+  );
 
   return MatterConfig(
     enabled: pairingActive || commissioned,
     paired: commissioned,
-    setupCode: json['setup_passcode']?.toString() ?? '',
-    qrPayload: json['qr_code']?.toString() ?? '',
+    pairingActive: pairingActive,
+    setupCode: matterString(
+      matterValue(json, const ['matter_setup_passcode', 'setup_passcode']),
+    ),
+    qrPayload: matterString(
+      matterValue(json, const ['matter_QR_Code', 'qr_code']),
+    ),
     fabricCount: 1,
-    threadEnabled: true,
+    threadEnabled: threadConnected,
+    deviceOnline: matterFlag(matterValue(json, const ['device_online'])),
+    espnowMac: matterString(matterValue(json, const ['espnow_mac'])),
+    vendorId:
+        matterInt(matterValue(json, const ['matter_Vendor_ID', 'vendor_id'])) ??
+        0,
+    productId:
+        matterInt(
+          matterValue(json, const ['matter_Product_ID', 'product_id']),
+        ) ??
+        0,
+    discriminator:
+        matterInt(
+          matterValue(json, const ['matter_Discriminator', 'discriminator']),
+        ) ??
+        0,
+    commissioningFlow: matterString(
+      matterValue(json, const [
+        'matter_Commissioning_Flow',
+        'commissioning_flow',
+      ]),
+    ),
+    rendezvousInfo: matterString(
+      matterValue(json, const [
+        'matter_Rendezvous_Information',
+        'rendezvous_info',
+      ]),
+    ),
+    threadNetworkConnected: threadConnected,
+    threadNetworkName: matterString(
+      matterValue(json, const ['thread_network_name']),
+    ),
+    threadPanId: matterInt(matterValue(json, const ['thread_pan_id'])),
+    threadExtendedAddress: matterString(
+      matterValue(json, const ['thread_extended_address']),
+    ),
+    threadRole: matterString(matterValue(json, const ['thread_role'])),
+    threadEui64: matterString(matterValue(json, const ['thread_eui64'])),
+    threadMlEid: matterString(matterValue(json, const ['thread_ml_eid'])),
+    threadExtPanId: matterString(
+      matterValue(json, const ['thread_ext_pan_id']),
+    ),
+    threadChannel: matterInt(matterValue(json, const ['thread_channel'])),
+    threadCommReady: matterFlag(matterValue(json, const ['thread_comm_ready'])),
+    threadCommPort: matterInt(matterValue(json, const ['thread_comm_port'])),
+    threadPeers: matterPeers(matterValue(json, const ['thread_peers'])),
   );
 }
 
@@ -80,7 +134,9 @@ GeneralConfig mapGeneralConfigFromUdp(
     brightness: json['brightness'] as int? ?? 80,
     ledStatus: ledStateFromInt(json['led_state'] as int?),
     commandType: commandTypeFromMode(json['mode'] as int?),
-    startTime: start != null && start.length >= 5 ? start.substring(0, 5) : '18:00',
+    startTime: start != null && start.length >= 5
+        ? start.substring(0, 5)
+        : '18:00',
     endTime: end != null && end.length >= 5 ? end.substring(0, 5) : '23:00',
     specificDate: json['cmd_date'] as String?,
   );
@@ -113,7 +169,8 @@ CloudConfig mapCloudConfigFromUdp({
     virtumi: VirtumiCloudConfig(
       enabled: intToBool(virtumi?['active'] as int?),
       status: connectionFromInt(virtumi?['connected'] as int?),
-      account: (virtumi?['user_email'] ?? virtumi?['user_mail'])?.toString() ?? '',
+      account:
+          (virtumi?['user_email'] ?? virtumi?['user_mail'])?.toString() ?? '',
       password: virtumi?['user_password']?.toString() ?? '',
     ),
     mqtt: MqttCloudConfig(
@@ -168,8 +225,9 @@ Map<String, dynamic> mqttCloudUdpWritePayload({
     'mqtt_allow_anonymous': boolToInt(config.allowAnonymous),
     'mqtt_port': config.port,
     'mqtt_server': config.host,
-    'mqtt_customer_number':
-        config.customerNumber.isEmpty ? 'VirtumiCloud' : config.customerNumber,
+    'mqtt_customer_number': config.customerNumber.isEmpty
+        ? 'VirtumiCloud'
+        : config.customerNumber,
     'mqtt_user': config.username,
     'mqtt_password': config.password,
     'mqtt_connected': config.status == ConnectionStatus.connected ? 1 : 0,
@@ -208,70 +266,73 @@ Map<String, dynamic> networkUdpWritePayload({
 }) {
   return switch (command) {
     1 => {
-        'protocol_nr': 8,
-        'reply_protocol': 8,
-        'command': 1,
-        'code': deviceCode,
-        'wifi_mode': wifiModeToInt(config.wifiMode),
-        'port': int.tryParse(config.port) ?? 80,
-      },
+      'protocol_nr': 8,
+      'reply_protocol': 8,
+      'command': 1,
+      'code': deviceCode,
+      'wifi_mode': wifiModeToInt(config.wifiMode),
+      'port': int.tryParse(config.port) ?? 80,
+    },
     2 => {
-        'protocol_nr': 8,
-        'reply_protocol': 8,
-        'command': 2,
-        'code': deviceCode,
-        'active_conn': int.tryParse(config.apActiveConnections) ?? 0,
-        'ssid': config.apSsid,
-        'password': config.apPassword,
-        'channel': int.tryParse(config.apChannel) ?? 1,
-        'ecn': ecnToInt(config.apEncryption),
-      },
+      'protocol_nr': 8,
+      'reply_protocol': 8,
+      'command': 2,
+      'code': deviceCode,
+      'active_conn': int.tryParse(config.apActiveConnections) ?? 0,
+      'ssid': config.apSsid,
+      'password': config.apPassword,
+      'channel': int.tryParse(config.apChannel) ?? 1,
+      'ecn': ecnToInt(config.apEncryption),
+    },
     3 => {
-        'protocol_nr': 8,
-        'reply_protocol': 8,
-        'command': 3,
-        'code': deviceCode,
-        'port': int.tryParse(config.apDetailsPort) ?? 80,
-        'networ_type': ipModeToInt(config.apIpMode),
-        'mac': config.apMacAddress,
-        'ip': config.apIpAddress,
-        'netmask': config.apSubnetMask,
-        'gwip': config.apGateway,
-        'dnsip': config.apDns,
-        'dhcpsvrip': config.apDhcpServerIp,
-        'websvrip': config.apWebServerIp,
-      },
+      'protocol_nr': 8,
+      'reply_protocol': 8,
+      'command': 3,
+      'code': deviceCode,
+      'port': int.tryParse(config.apDetailsPort) ?? 80,
+      'networ_type': ipModeToInt(config.apIpMode),
+      'mac': config.apMacAddress,
+      'ip': config.apIpAddress,
+      'netmask': config.apSubnetMask,
+      'gwip': config.apGateway,
+      'dnsip': config.apDns,
+      'dhcpsvrip': config.apDhcpServerIp,
+      'websvrip': config.apWebServerIp,
+    },
     4 => {
-        'protocol_nr': 8,
-        'reply_protocol': 8,
-        'command': 4,
-        'code': deviceCode,
-        'active_conn': int.tryParse(config.stationActiveConnections) ?? 0,
-        'ssid': config.stationSsid,
-        'password': config.stationPassword,
-        'channel': int.tryParse(config.stationChannel) ?? 1,
-        'ecn': ecnToInt(config.stationEncryption),
-      },
+      'protocol_nr': 8,
+      'reply_protocol': 8,
+      'command': 4,
+      'code': deviceCode,
+      'active_conn': int.tryParse(config.stationActiveConnections) ?? 0,
+      'ssid': config.stationSsid,
+      'password': config.stationPassword,
+      'channel': int.tryParse(config.stationChannel) ?? 1,
+      'ecn': ecnToInt(config.stationEncryption),
+    },
     5 => {
-        'protocol_nr': 8,
-        'reply_protocol': 8,
-        'command': 5,
-        'code': deviceCode,
-        'port': int.tryParse(config.stationDetailsPort) ?? 80,
-        'networ_type': ipModeToInt(config.stationIpMode),
-        'mac': config.stationMacAddress,
-        'ip': config.stationIpAddress,
-        'netmask': config.stationSubnetMask,
-        'gwip': config.stationGateway,
-        'dnsip': config.stationDns,
-        'dhcpsvrip': config.stationDhcpServerIp,
-        'websvrip': config.stationWebServerIp,
-      },
+      'protocol_nr': 8,
+      'reply_protocol': 8,
+      'command': 5,
+      'code': deviceCode,
+      'port': int.tryParse(config.stationDetailsPort) ?? 80,
+      'networ_type': ipModeToInt(config.stationIpMode),
+      'mac': config.stationMacAddress,
+      'ip': config.stationIpAddress,
+      'netmask': config.stationSubnetMask,
+      'gwip': config.stationGateway,
+      'dnsip': config.stationDns,
+      'dhcpsvrip': config.stationDhcpServerIp,
+      'websvrip': config.stationWebServerIp,
+    },
     _ => throw ArgumentError('Invalid network command: $command'),
   };
 }
 
-CpParameter mapCpParameterFromUdp(Map<String, dynamic> json, int parameterIndex) {
+CpParameter mapCpParameterFromUdp(
+  Map<String, dynamic> json,
+  int parameterIndex,
+) {
   final commands = json['commands'];
   var command0Active = 0;
   var command0Exists = 0;
@@ -328,7 +389,9 @@ CpParameter mapCpParameterFromUdp(Map<String, dynamic> json, int parameterIndex)
     name: json['name'] as String? ?? '',
     code: json['device_code'] as String? ?? '',
     resourceName:
-        json['recource_name'] as String? ?? json['resource_name'] as String? ?? '',
+        json['recource_name'] as String? ??
+        json['resource_name'] as String? ??
+        '',
     deviceType: json['device_type'] as int? ?? 0,
     command0Active: command0Active,
     command0Exists: command0Exists,

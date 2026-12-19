@@ -177,8 +177,7 @@ class UdpDeviceService {
     required String targetIp,
     required int port,
     required Map<String, dynamic> message,
-  }) =>
-      sendFireAndForget(targetIp: targetIp, port: port, message: message);
+  }) => sendFireAndForget(targetIp: targetIp, port: port, message: message);
 
   /// Fire-and-forget unicast (no reply expected).
   Future<void> sendFireAndForget({
@@ -220,7 +219,8 @@ class UdpDeviceService {
       message: message,
       expectedReplyProtocol: replyProtocol,
       timeout: timeout,
-      matches: matches ??
+      matches:
+          matches ??
           (json) {
             if (isBareReadRequestEcho(json, replyProtocol)) return false;
             return json['reply_protocol'] == replyProtocol ||
@@ -244,7 +244,8 @@ class UdpDeviceService {
       message: payload,
       expectedReplyProtocol: expectedReplyProtocol,
       timeout: timeout,
-      matches: matches ??
+      matches:
+          matches ??
           (json) {
             if (expectedReplyProtocol != 0 &&
                 isBareReadRequestEcho(json, expectedReplyProtocol)) {
@@ -288,11 +289,7 @@ class UdpDeviceService {
       port: port,
       timeout: timeout,
       expectedReplyProtocol: 10,
-      message: {
-        'protocol_nr': 10,
-        'reply_protocol': 10,
-        'code': deviceCode,
-      },
+      message: {'protocol_nr': 10, 'reply_protocol': 10, 'code': deviceCode},
       matches: (json) {
         if (isBareReadRequestEcho(json, 10)) return false;
         return json.containsKey('iaq') ||
@@ -437,7 +434,12 @@ class UdpDeviceService {
       replyProtocol: 16,
       timeout: const Duration(seconds: 15),
       matches: (json) =>
-          json.containsKey('vendor_id') || json.containsKey('discriminator'),
+          json.containsKey('vendor_id') ||
+          json.containsKey('discriminator') ||
+          json.containsKey('matter_Vendor_ID') ||
+          json.containsKey('matter_Discriminator') ||
+          json.containsKey('matter_QR_Code') ||
+          json.containsKey('matter_commissioned'),
     );
   }
 
@@ -485,11 +487,7 @@ class UdpDeviceService {
     required int port,
     required Map<String, dynamic> payload,
   }) {
-    return sendFireAndForget(
-      targetIp: targetIp,
-      port: port,
-      message: payload,
-    );
+    return sendFireAndForget(targetIp: targetIp, port: port, message: payload);
   }
 
   Future<Map<String, dynamic>> readSmartLedTrigger({
@@ -518,11 +516,7 @@ class UdpDeviceService {
     required int port,
     required Map<String, dynamic> payload,
   }) {
-    return sendFireAndForget(
-      targetIp: targetIp,
-      port: port,
-      message: payload,
-    );
+    return sendFireAndForget(targetIp: targetIp, port: port, message: payload);
   }
 
   Future<Map<String, dynamic>> readLedStrip({
@@ -552,11 +546,7 @@ class UdpDeviceService {
     required int port,
     required Map<String, dynamic> payload,
   }) {
-    return sendFireAndForget(
-      targetIp: targetIp,
-      port: port,
-      message: payload,
-    );
+    return sendFireAndForget(targetIp: targetIp, port: port, message: payload);
   }
 
   Future<Map<String, dynamic>> readLocation({
@@ -579,11 +569,7 @@ class UdpDeviceService {
     required int port,
     required Map<String, dynamic> payload,
   }) {
-    return sendFireAndForget(
-      targetIp: targetIp,
-      port: port,
-      message: payload,
-    );
+    return sendFireAndForget(targetIp: targetIp, port: port, message: payload);
   }
 
   Future<Map<String, dynamic>> readDateTime({
@@ -606,11 +592,7 @@ class UdpDeviceService {
     required int port,
     required Map<String, dynamic> payload,
   }) {
-    return sendFireAndForget(
-      targetIp: targetIp,
-      port: port,
-      message: payload,
-    );
+    return sendFireAndForget(targetIp: targetIp, port: port, message: payload);
   }
 
   Future<Map<String, dynamic>> readGeneral({
@@ -636,11 +618,7 @@ class UdpDeviceService {
     required int port,
     required Map<String, dynamic> payload,
   }) {
-    return sendFireAndForget(
-      targetIp: targetIp,
-      port: port,
-      message: payload,
-    );
+    return sendFireAndForget(targetIp: targetIp, port: port, message: payload);
   }
 
   Future<Map<String, dynamic>> readUpdate({
@@ -667,11 +645,7 @@ class UdpDeviceService {
     required int port,
     required Map<String, dynamic> payload,
   }) {
-    return sendFireAndForget(
-      targetIp: targetIp,
-      port: port,
-      message: payload,
-    );
+    return sendFireAndForget(targetIp: targetIp, port: port, message: payload);
   }
 
   /// Alias for [writeUpdateSchedule] (legacy wizard API).
@@ -679,8 +653,7 @@ class UdpDeviceService {
     required String targetIp,
     required int port,
     required Map<String, dynamic> payload,
-  }) =>
-      writeUpdateSchedule(targetIp: targetIp, port: port, payload: payload);
+  }) => writeUpdateSchedule(targetIp: targetIp, port: port, payload: payload);
 
   Future<void> startManualUpdate({
     required String targetIp,
@@ -755,19 +728,14 @@ class UdpDeviceService {
     required int port,
     required Map<String, dynamic> payload,
   }) {
-    return sendFireAndForget(
-      targetIp: targetIp,
-      port: port,
-      message: payload,
-    );
+    return sendFireAndForget(targetIp: targetIp, port: port, message: payload);
   }
 
   bool Function(Map<String, dynamic>) _networkMatches(int command) {
     return (json) {
       return switch (command) {
         1 => json.containsKey('wifi_mode') || json.containsKey('port'),
-        2 || 4 =>
-          json.containsKey('ssid') || json.containsKey('active_conn'),
+        2 || 4 => json.containsKey('ssid') || json.containsKey('active_conn'),
         3 || 5 => json.containsKey('ip') || json.containsKey('mac'),
         _ => json.isNotEmpty,
       };

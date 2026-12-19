@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../../../core/constants/app_constants.dart';
+import '../../../core/navigation/app_routes.dart';
 import '../../../core/theme/theme.dart';
 import '../../../core/widgets/widgets.dart';
 import '../../../shared/models/models.dart';
@@ -32,21 +34,16 @@ class MatterPage extends ConsumerWidget {
     if (ref.read(isDirectConnectionProvider)) {
       await Future<void>.delayed(const Duration(seconds: 2));
     } else {
-      error = await ref.read(deviceRequestRepositoryProvider).pollRequestStatus(
-            table: 'matter_requests',
-            deviceId: deviceId,
-          );
+      error = await ref
+          .read(deviceRequestRepositoryProvider)
+          .pollRequestStatus(table: 'matter_requests', deviceId: deviceId);
     }
 
     ref.invalidate(matterConfigProvider(deviceId));
     if (!context.mounted) return;
 
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          error ?? 'Kopplungsmodus aktiviert',
-        ),
-      ),
+      SnackBar(content: Text(error ?? 'Kopplungsmodus aktiviert')),
     );
   }
 
@@ -107,6 +104,14 @@ class MatterPage extends ConsumerWidget {
                 title: 'Matter',
                 imageAsset: AppConstants.matterLogoAsset,
                 accent: AppColors.accentCyan,
+                trailing: NeumorphicIconButton(
+                  icon: Symbols.info,
+                  iconColor: AppColors.accentCyan,
+                  size: 40,
+                  iconSize: 20,
+                  tooltip: 'Matter-Informationen',
+                  onPressed: () => context.push(Paths.matterInfo(deviceId)),
+                ),
               ),
               if (config.hasPairingData)
                 MatterPairingStatusCard(paired: config.paired)

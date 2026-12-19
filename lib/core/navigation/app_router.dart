@@ -19,6 +19,7 @@ import '../../features/devices/presentation/device_info_page.dart';
 import '../../features/devices/presentation/device_location_page.dart';
 import '../../features/devices/presentation/device_settings_page.dart';
 import '../../features/devices/presentation/general_settings_page.dart';
+import '../../features/devices/presentation/matter_info_page.dart';
 import '../../features/devices/presentation/matter_page.dart';
 import '../../features/devices/presentation/mqtt_cloud_page.dart';
 import '../../features/devices/presentation/network_page.dart';
@@ -114,18 +115,14 @@ final routerProvider = Provider<GoRouter>((ref) {
                   GoRoute(
                     path: 'add-device',
                     name: AppRoute.newDeviceWizard,
-                    pageBuilder: (context, state) => slidePage(
-                      state,
-                      const NewDeviceWizardPage(),
-                    ),
+                    pageBuilder: (context, state) =>
+                        slidePage(state, const NewDeviceWizardPage()),
                   ),
                   GoRoute(
                     path: 'notifications',
                     name: AppRoute.notifications,
-                    pageBuilder: (context, state) => slidePage(
-                      state,
-                      const NotificationsPage(),
-                    ),
+                    pageBuilder: (context, state) =>
+                        slidePage(state, const NotificationsPage()),
                     routes: [
                       GoRoute(
                         path: 'request/:requestId',
@@ -142,10 +139,8 @@ final routerProvider = Provider<GoRouter>((ref) {
                   GoRoute(
                     path: 'houses',
                     name: AppRoute.allHouses,
-                    pageBuilder: (context, state) => slidePage(
-                      state,
-                      const AllHousesPage(),
-                    ),
+                    pageBuilder: (context, state) =>
+                        slidePage(state, const AllHousesPage()),
                   ),
                   GoRoute(
                     path: 'house/:houseId',
@@ -186,66 +181,70 @@ final routerProvider = Provider<GoRouter>((ref) {
               ),
             ],
           ),
-          StatefulShellBranch(routes: [
-            GoRoute(
-              path: Paths.scenes,
-              name: AppRoute.scenes,
-              pageBuilder: (context, state) =>
-                  fadePage(state, const ScenesPage()),
-            ),
-          ]),
-          StatefulShellBranch(routes: [
-            GoRoute(
-              path: Paths.favorites,
-              name: AppRoute.favorites,
-              pageBuilder: (context, state) =>
-                  fadePage(state, const FavoritesPage()),
-            ),
-          ]),
-          StatefulShellBranch(routes: [
-            GoRoute(
-              path: Paths.settings,
-              name: AppRoute.settings,
-              pageBuilder: (context, state) =>
-                  fadePage(state, const SettingsPage()),
-              routes: [
-                GoRoute(
-                  path: 'profile',
-                  name: AppRoute.profile,
-                  pageBuilder: (context, state) =>
-                      slidePage(state, const ProfilePage()),
-                ),
-                GoRoute(
-                  path: 'start-screen',
-                  name: AppRoute.startScreen,
-                  pageBuilder: (context, state) => slidePage(
-                    state,
-                    const StartScreenPickerPage(),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: Paths.scenes,
+                name: AppRoute.scenes,
+                pageBuilder: (context, state) =>
+                    fadePage(state, const ScenesPage()),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: Paths.favorites,
+                name: AppRoute.favorites,
+                pageBuilder: (context, state) =>
+                    fadePage(state, const FavoritesPage()),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: Paths.settings,
+                name: AppRoute.settings,
+                pageBuilder: (context, state) =>
+                    fadePage(state, const SettingsPage()),
+                routes: [
+                  GoRoute(
+                    path: 'profile',
+                    name: AppRoute.profile,
+                    pageBuilder: (context, state) =>
+                        slidePage(state, const ProfilePage()),
                   ),
-                ),
-                GoRoute(
-                  path: 'sharing',
-                  name: AppRoute.sharing,
-                  pageBuilder: (context, state) =>
-                      slidePage(state, const SharingPage()),
-                  routes: [
-                    GoRoute(
-                      path: 'add',
-                      name: AppRoute.addShare,
-                      pageBuilder: (context, state) => slidePage(
-                        state,
-                        AddSharePage(
-                          initialUser: state.extra is UserSearchResult
-                              ? state.extra as UserSearchResult
-                              : null,
+                  GoRoute(
+                    path: 'start-screen',
+                    name: AppRoute.startScreen,
+                    pageBuilder: (context, state) =>
+                        slidePage(state, const StartScreenPickerPage()),
+                  ),
+                  GoRoute(
+                    path: 'sharing',
+                    name: AppRoute.sharing,
+                    pageBuilder: (context, state) =>
+                        slidePage(state, const SharingPage()),
+                    routes: [
+                      GoRoute(
+                        path: 'add',
+                        name: AppRoute.addShare,
+                        pageBuilder: (context, state) => slidePage(
+                          state,
+                          AddSharePage(
+                            initialUser: state.extra is UserSearchResult
+                                ? state.extra as UserSearchResult
+                                : null,
+                          ),
                         ),
                       ),
-                    ),
-                  ],
-                ),
-              ],
-            ),
-          ]),
+                    ],
+                  ),
+                ],
+              ),
+            ],
+          ),
         ],
       ),
     ],
@@ -279,6 +278,13 @@ List<GoRoute> _deviceSettingRoutes() {
       path: 'matter',
       name: AppRoute.matter,
       pageBuilder: (c, s) => slidePage(s, MatterPage(deviceId: id(s))),
+      routes: [
+        GoRoute(
+          path: 'info',
+          name: AppRoute.matterInfo,
+          pageBuilder: (c, s) => slidePage(s, MatterInfoPage(deviceId: id(s))),
+        ),
+      ],
     ),
     GoRoute(
       path: 'cloud',
@@ -329,7 +335,8 @@ List<GoRoute> _deviceSettingRoutes() {
     GoRoute(
       path: 'parameters',
       name: AppRoute.deviceParameters,
-      pageBuilder: (c, s) => slidePage(s, DeviceParametersPage(deviceId: id(s))),
+      pageBuilder: (c, s) =>
+          slidePage(s, DeviceParametersPage(deviceId: id(s))),
     ),
     GoRoute(
       path: 'led-strips',
@@ -339,7 +346,8 @@ List<GoRoute> _deviceSettingRoutes() {
     GoRoute(
       path: 'led-triggers',
       name: AppRoute.smartLedTriggers,
-      pageBuilder: (c, s) => slidePage(s, SmartLedTriggersPage(deviceId: id(s))),
+      pageBuilder: (c, s) =>
+          slidePage(s, SmartLedTriggersPage(deviceId: id(s))),
     ),
     GoRoute(
       path: 'sensor-data',
