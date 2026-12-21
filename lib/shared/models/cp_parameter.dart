@@ -11,6 +11,7 @@ class CpParameter {
     this.init = 0,
     this.mode = 1,
     this.macAddress = '00:00:00:00:00:00',
+    this.eui64 = '',
     this.ipAddress = '192.168.1.1',
     this.port,
     this.ipv6 = '',
@@ -40,6 +41,7 @@ class CpParameter {
   final int init;
   final int mode;
   final String macAddress;
+  final String eui64;
   final String ipAddress;
   final int? port;
   final String ipv6;
@@ -68,6 +70,7 @@ class CpParameter {
     int? init,
     int? mode,
     String? macAddress,
+    String? eui64,
     String? ipAddress,
     Object? port = _keepPort,
     String? ipv6,
@@ -97,6 +100,7 @@ class CpParameter {
       init: init ?? this.init,
       mode: mode ?? this.mode,
       macAddress: macAddress ?? this.macAddress,
+      eui64: eui64 ?? this.eui64,
       ipAddress: ipAddress ?? this.ipAddress,
       port: identical(port, _keepPort) ? this.port : port as int?,
       ipv6: ipv6 ?? this.ipv6,
@@ -122,3 +126,24 @@ class CpParameter {
 }
 
 const _keepPort = Object();
+
+String normalizeEui64(String? raw) {
+  if (raw == null) return '';
+  final hex = raw.replaceAll(RegExp(r'[:\-\s]'), '').toLowerCase();
+  if (RegExp(r'^[0-9a-f]{16}$').hasMatch(hex)) return hex;
+  return '';
+}
+
+bool isValidEui64(String value) =>
+    RegExp(r'^[0-9a-f]{16}$').hasMatch(value.trim().toLowerCase());
+
+const _zeroMacAddress = '00:00:00:00:00:00';
+
+/// True when [value] is a colon-separated MAC and not the all-zero address.
+bool isValidMacAddress(String value) {
+  final mac = value.trim();
+  if (!RegExp(r'^([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}$').hasMatch(mac)) {
+    return false;
+  }
+  return mac.toLowerCase() != _zeroMacAddress;
+}

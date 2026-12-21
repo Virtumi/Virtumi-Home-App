@@ -81,7 +81,7 @@ class MatterConfig {
     this.fabricCount = 0,
     this.threadEnabled = false,
     this.deviceOnline = false,
-    this.espnowMac = '',
+    this.deviceMac = '',
     this.vendorId = 0,
     this.productId = 0,
     this.discriminator = 0,
@@ -112,7 +112,7 @@ class MatterConfig {
   final bool threadEnabled;
 
   final bool deviceOnline;
-  final String espnowMac;
+  final String deviceMac;
   final int vendorId;
   final int productId;
   final int discriminator;
@@ -145,7 +145,7 @@ class MatterConfig {
     int? fabricCount,
     bool? threadEnabled,
     bool? deviceOnline,
-    String? espnowMac,
+    String? deviceMac,
     int? vendorId,
     int? productId,
     int? discriminator,
@@ -173,7 +173,7 @@ class MatterConfig {
       fabricCount: fabricCount ?? this.fabricCount,
       threadEnabled: threadEnabled ?? this.threadEnabled,
       deviceOnline: deviceOnline ?? this.deviceOnline,
-      espnowMac: espnowMac ?? this.espnowMac,
+      deviceMac: deviceMac ?? this.deviceMac,
       vendorId: vendorId ?? this.vendorId,
       productId: productId ?? this.productId,
       discriminator: discriminator ?? this.discriminator,

@@ -231,7 +231,7 @@ MatterConfig mapMatterConfig(Map<String, dynamic>? row) {
     fabricCount: 1,
     threadEnabled: threadConnected,
     deviceOnline: matterFlag(row['device_online']),
-    espnowMac: matterString(row['espnow_mac']),
+    deviceMac: matterString(row['device_mac']),
     vendorId: matterInt(row['vendor_id']) ?? 0,
     productId: matterInt(row['product_id']) ?? 0,
     discriminator: matterInt(row['discriminator']) ?? 0,

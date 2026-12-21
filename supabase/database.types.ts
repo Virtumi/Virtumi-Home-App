@@ -1074,7 +1074,7 @@ export type Database = {
           device_code: string | null
           device_type_id: string | null
           devicename: string | null
-          espnow_mac: string | null
+          device_mac: string | null
           hostname: string | null
           id: string
           ip_address: string | null
@@ -1095,7 +1095,7 @@ export type Database = {
           device_code?: string | null
           device_type_id?: string | null
           devicename?: string | null
-          espnow_mac?: string | null
+          device_mac?: string | null
           hostname?: string | null
           id?: string
           ip_address?: string | null
@@ -1116,7 +1116,7 @@ export type Database = {
           device_code?: string | null
           device_type_id?: string | null
           devicename?: string | null
-          espnow_mac?: string | null
+          device_mac?: string | null
           hostname?: string | null
           id?: string
           ip_address?: string | null
@@ -1514,7 +1514,7 @@ export type Database = {
           device_id: string
           device_online: number
           discriminator: number
-          espnow_mac: string | null
+          device_mac: string | null
           id: string
           is_commissioned: boolean
           pairing_active: number
@@ -1544,7 +1544,7 @@ export type Database = {
           device_id: string
           device_online?: number
           discriminator?: number
-          espnow_mac?: string | null
+          device_mac?: string | null
           id?: string
           is_commissioned?: boolean
           pairing_active?: number
@@ -1574,7 +1574,7 @@ export type Database = {
           device_id?: string
           device_online?: number
           discriminator?: number
-          espnow_mac?: string | null
+          device_mac?: string | null
           id?: string
           is_commissioned?: boolean
           pairing_active?: number

@@ -31,7 +31,7 @@ void main() {
     test('reads the current firmware Matter and Thread payload', () {
       final config = mapMatterConfigFromUdp({
         'device_online': 1,
-        'espnow_mac': '74:4d:bd:60:0c:1e',
+        'device_mac': '74:4d:bd:60:0c:1e',
         'matter_commissioned': 1,
         'matter_setup_passcode': 77815790,
         'matter_pairing_active': 0,
@@ -56,7 +56,7 @@ void main() {
       });
 
       expect(config.deviceOnline, isTrue);
-      expect(config.espnowMac, '74:4d:bd:60:0c:1e');
+      expect(config.deviceMac, '74:4d:bd:60:0c:1e');
       expect(config.paired, isTrue);
       expect(config.pairingActive, isFalse);
       expect(config.setupCode, '77815790');
@@ -129,7 +129,7 @@ void main() {
         'rendezvous_info': 'BLE,OnNetwork',
         'qr_code': 'MT:Y.K90GSY00EX516IO10',
         'device_online': 1,
-        'espnow_mac': '74:4d:bd:60:0c:1e',
+        'device_mac': '74:4d:bd:60:0c:1e',
         'thread_network_connected': 1,
         'thread_network_name': 'MyHome2005516341',
         'thread_pan_id': 49389,
@@ -150,7 +150,7 @@ void main() {
       expect(config.setupCode, '77815790');
       expect(config.qrPayload, 'MT:Y.K90GSY00EX516IO10');
       expect(config.deviceOnline, isTrue);
-      expect(config.espnowMac, '74:4d:bd:60:0c:1e');
+      expect(config.deviceMac, '74:4d:bd:60:0c:1e');
       expect(config.vendorId, 65521);
       expect(config.commissioningFlow, 'Standard');
       expect(config.rendezvousInfo, 'BLE,OnNetwork');
@@ -174,7 +174,7 @@ void main() {
         'rendezvous_info': 'BLE,OnNetwork',
         'qr_code': 'MT:Y.K90GSY00IXUA4ZM00',
         'device_online': 0,
-        'espnow_mac': null,
+        'device_mac': null,
         'thread_network_connected': 0,
         'thread_network_name': null,
         'thread_pan_id': null,
@@ -190,7 +190,7 @@ void main() {
       });
 
       expect(config.deviceOnline, isFalse);
-      expect(config.espnowMac, '');
+      expect(config.deviceMac, '');
       expect(config.threadNetworkConnected, isFalse);
       expect(config.threadNetworkName, '');
       expect(config.threadPanId, isNull);

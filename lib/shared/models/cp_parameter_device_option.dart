@@ -7,7 +7,8 @@ class CpParameterDeviceOption {
     required this.deviceId,
     required this.name,
     required this.code,
-    required this.espnowMac,
+    required this.deviceMac,
+    required this.eui64,
     required this.ipAddress,
     required this.port,
     required this.deviceType,
@@ -18,7 +19,8 @@ class CpParameterDeviceOption {
   final String deviceId;
   final String name;
   final String code;
-  final String espnowMac;
+  final String deviceMac;
+  final String eui64;
   final String ipAddress;
   final int? port;
   final int deviceType;

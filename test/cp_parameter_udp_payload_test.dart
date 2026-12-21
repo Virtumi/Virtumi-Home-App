@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:virtumi_home/shared/data/udp/udp_mappers.dart';
 import 'package:virtumi_home/shared/models/cp_parameter.dart';
+import 'package:virtumi_home/shared/models/cp_parameter_mode.dart';
 
 void main() {
   test('UDP write payload uses the 0-based firmware slot', () {
@@ -10,6 +11,7 @@ void main() {
       enabled: 1,
       mode: 2,
       macAddress: 'AA:BB:CC:DD:EE:FF',
+      eui64: 'aabbccfffe112233',
       ipAddress: '192.168.1.20',
       port: 4210,
       name: 'Lampe',
@@ -37,6 +39,8 @@ void main() {
     expect(payload['port'], 4210);
     expect(payload['device_type'], 3);
     expect(payload['resource_name'], 'lampe');
+    expect(payload['eui64'], 'aabbccfffe112233');
+    expect(payload['mac'], 'AA:BB:CC:DD:EE:FF');
 
     final commands = payload['commands'] as List<dynamic>;
     expect(commands, hasLength(3));
@@ -55,10 +59,41 @@ void main() {
       'enabled': 1,
       'port': 4210,
       'name': 'Lampe',
+      'eui64': 'AA:BB:CC:FF:FE:11:22:33',
     }, 4);
 
     expect(parameter.parameterIndex, 4);
     expect(parameter.port, 4210);
     expect(parameter.active, 1);
+    expect(parameter.eui64, 'aabbccfffe112233');
+  });
+
+  test('UDP write payload keeps ESP-NOW mode 3 and the target MAC', () {
+    const parameter = CpParameter(
+      parameterIndex: 1,
+      active: 1,
+      enabled: 1,
+      mode: 3,
+      macAddress: '74:4D:BD:60:0C:1E',
+      name: 'SMART LED',
+      code: 'led-code',
+    );
+
+    final payload = cpParameterUdpWritePayload('panel-code', parameter);
+
+    expect(payload['mode'], 3);
+    expect(payload['mac'], '74:4D:BD:60:0C:1E');
+    expect(CpParameterMode.fromValue(3), CpParameterMode.espNow);
+    expect(CpParameterMode.direct.label, 'Thread Netzwerk');
+    expect(CpParameterMode.localNetwork.label, 'Lokales Wifi Netzwerk');
+    expect(CpParameterMode.espNow.label, 'Direkte Verbindung');
+  });
+
+  test('MAC validation accepts colon-separated addresses except all-zero', () {
+    expect(isValidMacAddress('74:4d:bd:60:0c:1e'), isTrue);
+    expect(isValidMacAddress('AA:BB:CC:DD:EE:FF'), isTrue);
+    expect(isValidMacAddress('00:00:00:00:00:00'), isFalse);
+    expect(isValidMacAddress(''), isFalse);
+    expect(isValidMacAddress('744dbd600c1e'), isFalse);
   });
 }

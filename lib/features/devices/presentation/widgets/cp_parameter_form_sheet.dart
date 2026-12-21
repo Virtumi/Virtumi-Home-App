@@ -119,7 +119,8 @@ class _CpParameterFormSheetState extends ConsumerState<CpParameterFormSheet> {
       _draft = _draft.copyWith(
         name: device.name,
         code: device.code,
-        macAddress: device.espnowMac,
+        macAddress: device.deviceMac,
+        eui64: device.eui64,
         ipAddress: device.ipAddress,
         port: device.port,
         deviceType: device.deviceType,
@@ -134,7 +135,30 @@ class _CpParameterFormSheetState extends ConsumerState<CpParameterFormSheet> {
       );
       return;
     }
-    widget.onSave(_finalizeDraft(_draft));
+    final finalized = _finalizeDraft(_draft);
+    if (finalized.mode == CpParameterMode.direct.value &&
+        !isValidEui64(finalized.eui64)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Für das Thread Netzwerk wird die Thread EUI-64 des Zielgeräts benötigt',
+          ),
+        ),
+      );
+      return;
+    }
+    if (finalized.mode == CpParameterMode.espNow.value &&
+        !isValidMacAddress(finalized.macAddress)) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Für die direkte Verbindung wird die MAC-Adresse des Zielgeräts benötigt',
+          ),
+        ),
+      );
+      return;
+    }
+    widget.onSave(finalized);
   }
 
   @override
@@ -197,6 +221,20 @@ class _CpParameterFormSheetState extends ConsumerState<CpParameterFormSheet> {
                             const SizedBox(height: 2),
                             Text(
                               device.locationPath,
+                              style: context.text.bodySmall,
+                            ),
+                          ],
+                          if (_draft.eui64.isNotEmpty) ...[
+                            const SizedBox(height: 2),
+                            Text(
+                              'EUI-64: ${_draft.eui64}',
+                              style: context.text.bodySmall,
+                            ),
+                          ],
+                          if (isValidMacAddress(_draft.macAddress)) ...[
+                            const SizedBox(height: 2),
+                            Text(
+                              'MAC: ${_draft.macAddress}',
                               style: context.text.bodySmall,
                             ),
                           ],

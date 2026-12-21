@@ -1,7 +1,8 @@
 /// Connection type stored as [CpParameter.mode].
 enum CpParameterMode {
-  direct(1, 'Direkte Verbindung'),
-  localNetwork(2, 'Verbindung über Lokales Netzwerk');
+  direct(1, 'Thread Netzwerk'),
+  localNetwork(2, 'Lokales Wifi Netzwerk'),
+  espNow(3, 'Direkte Verbindung');
 
   const CpParameterMode(this.value, this.label);
 

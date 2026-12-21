@@ -88,9 +88,9 @@ class MatterInfoPage extends ConsumerWidget {
                   _MatterInfoRow(
                     icon: Symbols.cable,
                     iconColor: p.accentOrange,
-                    title: 'ESP-NOW MAC',
-                    value: _orDash(config.espnowMac),
-                    copyValue: config.espnowMac,
+                    title: 'Device MAC-Adresse',
+                    value: _orDash(config.deviceMac),
+                    copyValue: config.deviceMac,
                   ),
                 ],
               ),

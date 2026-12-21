@@ -89,7 +89,8 @@ class SupabaseCpSettingsRepository implements CpSettingsRepository {
     requireUserId(_client);
 
     final rows = await _client.from('devices').select(
-          'id, name, devicename, device_code, espnow_mac, ip_address, port, '
+          'id, name, devicename, device_code, device_mac, ip_address, port, '
+          'matter_settings(thread_eui64), '
           'device_types!inner(name, room_id, '
           'rooms!inner(name, floor_id, '
           'floors!inner(name, home_id, '
@@ -127,7 +128,8 @@ class SupabaseCpSettingsRepository implements CpSettingsRepository {
           deviceId: deviceId,
           name: displayName,
           code: row['device_code'] as String? ?? '',
-          espnowMac: row['espnow_mac'] as String? ?? '',
+          deviceMac: row['device_mac'] as String? ?? '',
+          eui64: _threadEui64(row['matter_settings']),
           ipAddress: row['ip_address'] as String? ?? '',
           port: _devicePort(row['port']),
           deviceType: CpDeviceType.fromDeviceTypeName(typeName),
@@ -145,6 +147,19 @@ class SupabaseCpSettingsRepository implements CpSettingsRepository {
     if (value is int) return value;
     if (value is String) return int.tryParse(value.trim());
     return null;
+  }
+
+  String _threadEui64(Object? matterSettings) {
+    if (matterSettings is Map) {
+      return normalizeEui64(matterSettings['thread_eui64']?.toString());
+    }
+    if (matterSettings is List && matterSettings.isNotEmpty) {
+      final first = matterSettings.first;
+      if (first is Map) {
+        return normalizeEui64(first['thread_eui64']?.toString());
+      }
+    }
+    return '';
   }
 
   String _deviceDisplayName(Map<String, dynamic> row) {

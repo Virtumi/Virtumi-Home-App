@@ -68,7 +68,7 @@ MatterConfig mapMatterConfigFromUdp(Map<String, dynamic>? json) {
     fabricCount: 1,
     threadEnabled: threadConnected,
     deviceOnline: matterFlag(matterValue(json, const ['device_online'])),
-    espnowMac: matterString(matterValue(json, const ['espnow_mac'])),
+    deviceMac: matterString(matterValue(json, const ['device_mac', 'espnow_mac'])),
     vendorId:
         matterInt(matterValue(json, const ['matter_Vendor_ID', 'vendor_id'])) ??
         0,
@@ -382,6 +382,7 @@ CpParameter mapCpParameterFromUdp(
     init: json['init'] as int? ?? 0,
     mode: json['mode'] as int? ?? 1,
     macAddress: json['mac'] as String? ?? json['mac_address'] as String? ?? '',
+    eui64: normalizeEui64(json['eui64'] as String?),
     ipAddress: json['ip'] as String? ?? json['ip_address'] as String? ?? '',
     port: json['port'] as int?,
     ipv6: json['ipv6'] as String? ?? '',
@@ -422,6 +423,7 @@ Map<String, dynamic> cpParameterUdpWritePayload(
     'enabled': parameter.enabled,
     'mode': parameter.mode,
     'mac': parameter.macAddress,
+    'eui64': normalizeEui64(parameter.eui64),
     'ipv6': parameter.ipv6,
     'ip': parameter.ipAddress,
     if (parameter.port != null) 'port': parameter.port,
