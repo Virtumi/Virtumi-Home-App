@@ -17,6 +17,7 @@ class SectionHeaderCard extends StatelessWidget {
     this.onTap,
     this.heroTag,
     this.trailing,
+    this.footer,
     this.filled = true,
   }) : assert(icon != null || imageAsset != null);
 
@@ -31,6 +32,9 @@ class SectionHeaderCard extends StatelessWidget {
   final VoidCallback? onTap;
   final Object? heroTag;
   final Widget? trailing;
+
+  /// Optional content below the title row, for example an input field.
+  final Widget? footer;
   final bool filled;
 
   @override
@@ -61,50 +65,61 @@ class SectionHeaderCard extends StatelessWidget {
       tile = Hero(tag: heroTag!, child: tile);
     }
 
+    final header = Row(
+      children: [
+        tile,
+        const SizedBox(width: AppSpacing.containerPadding),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                title,
+                style: context.text.headlineMedium,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+              if (subtitle != null) ...[
+                const SizedBox(height: AppSpacing.xs),
+                Text(
+                  subtitle!,
+                  style: context.text.bodySmall,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+              if (detail != null) ...[
+                SizedBox(
+                  height: subtitle == null ? AppSpacing.xs : 2,
+                ),
+                Text(
+                  detail!,
+                  style: context.text.bodySmall,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ],
+            ],
+          ),
+        ),
+        ?trailing,
+      ],
+    );
+
     return AppCard(
       onTap: onTap,
       padding: const EdgeInsets.all(AppSpacing.md),
-      child: Row(
-        children: [
-          tile,
-          const SizedBox(width: AppSpacing.containerPadding),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
+      child: footer == null
+          ? header
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(
-                  title,
-                  style: context.text.headlineMedium,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                ),
-                if (subtitle != null) ...[
-                  const SizedBox(height: AppSpacing.xs),
-                  Text(
-                    subtitle!,
-                    style: context.text.bodySmall,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ],
-                if (detail != null) ...[
-                  SizedBox(
-                    height: subtitle == null ? AppSpacing.xs : 2,
-                  ),
-                  Text(
-                    detail!,
-                    style: context.text.bodySmall,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ],
+                header,
+                const SizedBox(height: AppSpacing.md),
+                footer!,
               ],
             ),
-          ),
-          ?trailing,
-        ],
-      ),
     );
   }
 }

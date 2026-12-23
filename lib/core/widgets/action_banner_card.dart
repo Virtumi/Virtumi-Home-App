@@ -5,7 +5,7 @@ import '../theme/theme.dart';
 import 'app_card.dart';
 import 'icon_box.dart';
 
-/// Horizontal banner card: leading tinted icon, title + subtitle, and a
+/// Horizontal banner card: leading tinted icon, title (optional subtitle), and a
 /// trailing affordance (a round add button or a chevron).
 ///
 /// Used for "Neues Gerät hinzufügen" and "Verknüpfte Personen".
@@ -14,7 +14,7 @@ class ActionBannerCard extends StatelessWidget {
     super.key,
     required this.icon,
     required this.title,
-    required this.subtitle,
+    this.subtitle,
     required this.accent,
     this.onTap,
     this.trailingIcon = Symbols.chevron_right,
@@ -24,7 +24,7 @@ class ActionBannerCard extends StatelessWidget {
 
   final IconData icon;
   final String title;
-  final String subtitle;
+  final String? subtitle;
   final Color accent;
   final VoidCallback? onTap;
   final IconData trailingIcon;
@@ -61,16 +61,18 @@ class ActionBannerCard extends StatelessWidget {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
-                const SizedBox(height: 2),
-                Text(
-                  subtitle,
-                  style: context.text.bodySmall?.copyWith(
-                    fontWeight: FontWeight.w500,
-                    height: 1.3,
+                if (subtitle != null && subtitle!.isNotEmpty) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    subtitle!,
+                    style: context.text.bodySmall?.copyWith(
+                      fontWeight: FontWeight.w500,
+                      height: 1.3,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
+                ],
               ],
             ),
           ),

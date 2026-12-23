@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:material_symbols_icons/symbols.dart';
 
 import '../../../../core/theme/theme.dart';
@@ -146,29 +147,54 @@ class _WizardStepContentState extends State<WizardStepContent> {
   }
 
   Widget _passwordStep() {
+    final colors = context.colors;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const SectionHeaderCard(
+        SectionHeaderCard(
           title: 'Geräte-Passwort',
-          subtitle: 'Passwort des ESP32-Geräts (nicht Ihr Account-Passwort)',
           icon: Symbols.lock,
           accent: AppColors.accentSky,
-        ),
-        TextField(
-          controller: _passwordController,
-          obscureText: _obscurePassword,
-          decoration: InputDecoration(
-            labelText: 'Geräte-Passwort',
-            suffixIcon: IconButton(
-              icon: Icon(
-                _obscurePassword ? Symbols.visibility : Symbols.visibility_off,
+          footer: TextField(
+            controller: _passwordController,
+            obscureText: _obscurePassword,
+            autocorrect: false,
+            enableSuggestions: false,
+            textInputAction: TextInputAction.done,
+            onSubmitted: (_) {
+              if (!widget.state.isBusy) {
+                widget.controller.goToSearchType();
+              }
+            },
+            style: context.text.bodyLarge,
+            decoration: InputDecoration(
+              hintText: 'Passwort eingeben',
+              filled: true,
+              fillColor: colors.surfaceContainerHighest.withValues(alpha: 0.45),
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.gutter,
+                vertical: AppSpacing.gutter,
               ),
-              onPressed: () =>
-                  setState(() => _obscurePassword = !_obscurePassword),
+              border: OutlineInputBorder(borderRadius: AppRadius.mdAll),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: AppRadius.mdAll,
+                borderSide: BorderSide(color: colors.outlineVariant),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: AppRadius.mdAll,
+                borderSide: BorderSide(color: colors.primary, width: 2),
+              ),
+              suffixIcon: IconButton(
+                icon: Icon(
+                  _obscurePassword ? Symbols.visibility : Symbols.visibility_off,
+                ),
+                tooltip: _obscurePassword ? 'Anzeigen' : 'Verbergen',
+                onPressed: () =>
+                    setState(() => _obscurePassword = !_obscurePassword),
+              ),
             ),
+            onChanged: widget.controller.setDevicePassword,
           ),
-          onChanged: widget.controller.setDevicePassword,
         ),
         const SizedBox(height: AppSpacing.lg),
         FilledButton(
@@ -195,7 +221,6 @@ class _WizardStepContentState extends State<WizardStepContent> {
         _SearchTypeCard(
           icon: Symbols.wifi,
           title: 'Lokales Netzwerk',
-          subtitle: 'Broadcast IP & Port',
           color: AppColors.accentGreen,
           onTap: widget.controller.chooseLan,
         ),
@@ -203,7 +228,6 @@ class _WizardStepContentState extends State<WizardStepContent> {
         _SearchTypeCard(
           icon: Symbols.bluetooth,
           title: 'Bluetooth',
-          subtitle: 'Verbinden, WLAN, warten',
           color: AppColors.accentBlue,
           onTap: widget.controller.chooseBluetooth,
         ),
@@ -211,48 +235,75 @@ class _WizardStepContentState extends State<WizardStepContent> {
     );
   }
 
+  void _scanLan() {
+    final port = (int.tryParse(_portController.text.trim()) ?? 6000).clamp(
+      1,
+      65535,
+    );
+    widget.controller.scanLan(
+      broadcastIp: _broadcastController.text.trim(),
+      port: port,
+    );
+  }
+
   Widget _lanScanStep() {
+    final enabled = !widget.state.isBusy;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const SectionHeaderCard(
+        SectionHeaderCard(
           title: 'Netzwerk scannen',
-          subtitle: 'UDP-Broadcast im lokalen WiFi',
           icon: Symbols.wifi_find,
           accent: AppColors.accentGreen,
-        ),
-        if (widget.state.localIp != null)
-          Text('Lokale IP: ${widget.state.localIp}'),
-        TextField(
-          controller: _broadcastController,
-          decoration: const InputDecoration(labelText: 'Broadcast-IP'),
-        ),
-        TextField(
-          controller: _portController,
-          decoration: const InputDecoration(labelText: 'Port'),
-          keyboardType: TextInputType.number,
-        ),
-        const SizedBox(height: AppSpacing.md),
-        FilledButton.icon(
-          onPressed: widget.state.isBusy
-              ? null
-              : () {
-                  final port =
-                      (int.tryParse(_portController.text.trim()) ?? 6000).clamp(
-                        1,
-                        65535,
-                      );
-                  widget.controller.scanLan(
-                    broadcastIp: _broadcastController.text.trim(),
-                    port: port,
-                  );
+          footer: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _LanInfoTile(
+                icon: Symbols.lan,
+                iconColor: AppColors.accentGreen,
+                label: 'Lokale IP',
+                value: widget.state.localIp ?? 'Nicht ermittelt',
+              ),
+              const SizedBox(height: AppSpacing.md),
+              _LanScanField(
+                controller: _broadcastController,
+                label: 'Broadcast-IP',
+                hint: 'z. B. 192.168.178.255',
+                icon: Symbols.wifi,
+                iconColor: AppColors.accentGreen,
+                enabled: enabled,
+                keyboardType: TextInputType.number,
+                inputFormatters: [
+                  FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
+                ],
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              _LanScanField(
+                controller: _portController,
+                label: 'Port',
+                hint: '6000',
+                icon: Symbols.tag,
+                iconColor: AppColors.accentTeal,
+                enabled: enabled,
+                keyboardType: TextInputType.number,
+                inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                textInputAction: TextInputAction.done,
+                onSubmitted: (_) {
+                  if (enabled) _scanLan();
                 },
-          style: FilledButton.styleFrom(
-            backgroundColor: AppColors.accentGreen,
-            foregroundColor: AppColors.onPrimary,
+              ),
+              const SizedBox(height: AppSpacing.md),
+              FilledButton.icon(
+                onPressed: enabled ? _scanLan : null,
+                style: FilledButton.styleFrom(
+                  backgroundColor: AppColors.accentGreen,
+                  foregroundColor: AppColors.onPrimary,
+                ),
+                icon: const Icon(Symbols.wifi_find, fill: 1, size: 22),
+                label: const Text('Netzwerk scannen'),
+              ),
+            ],
           ),
-          icon: const Icon(Symbols.wifi_find, fill: 1, size: 22),
-          label: const Text('Netzwerk scannen'),
         ),
         if (widget.state.discoveredDevices.isNotEmpty) ...[
           const SizedBox(height: AppSpacing.lg),
@@ -260,6 +311,7 @@ class _WizardStepContentState extends State<WizardStepContent> {
           for (var i = 0; i < widget.state.discoveredDevices.length; i++) ...[
             if (i > 0) const SizedBox(height: AppSpacing.cardGap),
             _DiscoveredLanDeviceCard(
+              key: ValueKey(widget.state.discoveredDevices[i].flashKey),
               device: widget.state.discoveredDevices[i],
               isFlashing: widget.state.flashingDeviceKeys.contains(
                 widget.state.discoveredDevices[i].flashKey,
@@ -282,20 +334,24 @@ class _WizardStepContentState extends State<WizardStepContent> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const SectionHeaderCard(
+        SectionHeaderCard(
           title: 'Bluetooth-Gerät',
-          subtitle: 'ESP32 in der Nähe auswählen',
           icon: Symbols.bluetooth_searching,
           accent: AppColors.accentBlue,
+          footer: FilledButton.icon(
+            onPressed: widget.state.isBusy
+                ? null
+                : widget.controller.startBleScan,
+            style: FilledButton.styleFrom(
+              backgroundColor: AppColors.accentBlue,
+              foregroundColor: AppColors.onPrimary,
+            ),
+            icon: const Icon(Symbols.bluetooth_searching, fill: 1, size: 22),
+            label: const Text('Bluetooth scannen'),
+          ),
         ),
-        OutlinedButton.icon(
-          onPressed: widget.state.isBusy
-              ? null
-              : widget.controller.startBleScan,
-          icon: const Icon(Symbols.search),
-          label: const Text('Bluetooth scannen'),
-        ),
-        const SizedBox(height: AppSpacing.md),
+        if (widget.state.scanResults.isNotEmpty)
+          const SizedBox(height: AppSpacing.md),
         for (final result in widget.state.scanResults)
           ListTile(
             leading: const Icon(Symbols.bluetooth),
@@ -508,8 +564,9 @@ class _WizardStepContentState extends State<WizardStepContent> {
   }
 }
 
-class _DiscoveredLanDeviceCard extends StatelessWidget {
+class _DiscoveredLanDeviceCard extends StatefulWidget {
   const _DiscoveredLanDeviceCard({
+    super.key,
     required this.device,
     required this.isFlashing,
     required this.isBusy,
@@ -524,49 +581,95 @@ class _DiscoveredLanDeviceCard extends StatelessWidget {
   final VoidCallback onToggleFlash;
 
   @override
+  State<_DiscoveredLanDeviceCard> createState() =>
+      _DiscoveredLanDeviceCardState();
+}
+
+class _DiscoveredLanDeviceCardState extends State<_DiscoveredLanDeviceCard> {
+  var _expanded = false;
+
+  String get _displayName {
+    final device = widget.device;
+    return isEmsTypeName(device.devicetype) ? emsDisplayName : device.devicename;
+  }
+
+  List<(String, String)> get _details {
+    final device = widget.device;
+    final rows = <(String, String)>[
+      ('Geräte-Art', device.devicetype),
+      ('IP-Adresse', device.ipAddress),
+      ('MAC', device.macAddress),
+      ('Hostname', device.hostname),
+      ('Port', '${device.port}'),
+      ('Firmware', device.currentVersion),
+      ('Seriennummer', device.serialNumber),
+    ];
+    final location = [
+      device.home,
+      device.floor,
+      device.room,
+    ].where((part) => part.trim().isNotEmpty).join(' / ');
+    if (location.isNotEmpty) {
+      rows.add(('Standort', location));
+    }
+    return [
+      for (final row in rows)
+        if (row.$2.trim().isNotEmpty) row,
+    ];
+  }
+
+  @override
   Widget build(BuildContext context) {
     return AppCard(
       padding: const EdgeInsets.all(AppSpacing.gutter),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            isEmsTypeName(device.devicetype)
-                ? emsDisplayName
-                : device.devicename,
-            style: context.text.titleSmall,
-          ),
-          const SizedBox(height: AppSpacing.xs),
-          Text(
-            isEmsTypeName(device.devicetype)
-                ? device.ipAddress
-                : '${device.devicetype} · ${device.ipAddress}',
-            style: context.text.bodyMedium?.copyWith(
-              color: context.colors.onSurfaceVariant,
+          InkWell(
+            onTap: () => setState(() => _expanded = !_expanded),
+            borderRadius: AppRadius.mdAll,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: AppSpacing.xs),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      _displayName,
+                      style: context.text.headlineMedium?.copyWith(
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                  Icon(
+                    _expanded ? Symbols.expand_less : Symbols.expand_more,
+                    color: context.colors.onSurfaceVariant,
+                  ),
+                ],
+              ),
             ),
           ),
-          const SizedBox(height: AppSpacing.xs),
-          Text(
-            'MAC: ${device.macAddress} · ${device.hostname}',
-            style: context.text.bodySmall?.copyWith(
-              color: context.colors.onSurfaceVariant,
-            ),
-          ),
+          if (_expanded) ...[
+            const SizedBox(height: AppSpacing.sm),
+            for (final detail in _details) ...[
+              _DeviceDetailRow(label: detail.$1, value: detail.$2),
+              const SizedBox(height: AppSpacing.xs),
+            ],
+          ],
           const SizedBox(height: AppSpacing.gutter),
           Row(
             children: [
               Expanded(
                 child: FilledButton.icon(
-                  onPressed: isBusy ? null : onSelect,
+                  onPressed: widget.isBusy ? null : widget.onSelect,
                   icon: const Icon(Symbols.check_circle, size: 20),
                   label: const Text('Auswählen'),
                 ),
               ),
               const SizedBox(width: AppSpacing.sm),
               Expanded(
-                child: isFlashing
+                child: widget.isFlashing
                     ? FilledButton.icon(
-                        onPressed: isBusy ? null : onToggleFlash,
+                        onPressed: widget.isBusy ? null : widget.onToggleFlash,
                         style: FilledButton.styleFrom(
                           backgroundColor: AppColors.accentAmber,
                           foregroundColor: context.colors.onSurface,
@@ -575,7 +678,7 @@ class _DiscoveredLanDeviceCard extends StatelessWidget {
                         label: const Text('Blinkt'),
                       )
                     : FilledButton.icon(
-                        onPressed: isBusy ? null : onToggleFlash,
+                        onPressed: widget.isBusy ? null : widget.onToggleFlash,
                         style: FilledButton.styleFrom(
                           backgroundColor: AppColors.surfaceContainerHigh,
                           foregroundColor: context.colors.primary,
@@ -592,18 +695,158 @@ class _DiscoveredLanDeviceCard extends StatelessWidget {
   }
 }
 
+class _DeviceDetailRow extends StatelessWidget {
+  const _DeviceDetailRow({required this.label, required this.value});
+
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        SizedBox(
+          width: 108,
+          child: Text(
+            label,
+            style: context.text.bodySmall?.copyWith(
+              color: context.colors.onSurfaceVariant,
+            ),
+          ),
+        ),
+        Expanded(
+          child: Text(value, style: context.text.bodyMedium),
+        ),
+      ],
+    );
+  }
+}
+
+class _LanInfoTile extends StatelessWidget {
+  const _LanInfoTile({
+    required this.icon,
+    required this.iconColor,
+    required this.label,
+    required this.value,
+  });
+
+  final IconData icon;
+  final Color iconColor;
+  final String label;
+  final String value;
+
+  @override
+  Widget build(BuildContext context) {
+    return NeumorphicContainer(
+      style: NeumorphicStyle.sunken,
+      borderRadius: AppRadius.mdAll,
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.gutter,
+        vertical: AppSpacing.sm + 2,
+      ),
+      child: Row(
+        children: [
+          IconBox(icon: icon, color: iconColor),
+          const SizedBox(width: AppSpacing.gutter),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(label.toUpperCase(), style: context.text.labelSmall),
+                const SizedBox(height: 2),
+                Text(value, style: context.text.bodyLarge),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _LanScanField extends StatelessWidget {
+  const _LanScanField({
+    required this.controller,
+    required this.label,
+    required this.hint,
+    required this.icon,
+    required this.iconColor,
+    required this.enabled,
+    this.keyboardType,
+    this.inputFormatters,
+    this.textInputAction = TextInputAction.next,
+    this.onSubmitted,
+  });
+
+  final TextEditingController controller;
+  final String label;
+  final String hint;
+  final IconData icon;
+  final Color iconColor;
+  final bool enabled;
+  final TextInputType? keyboardType;
+  final List<TextInputFormatter>? inputFormatters;
+  final TextInputAction textInputAction;
+  final ValueChanged<String>? onSubmitted;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label.toUpperCase(), style: context.text.labelSmall),
+        const SizedBox(height: AppSpacing.xs),
+        TextField(
+          controller: controller,
+          enabled: enabled,
+          keyboardType: keyboardType,
+          inputFormatters: inputFormatters,
+          textInputAction: textInputAction,
+          onSubmitted: onSubmitted,
+          style: context.text.bodyLarge,
+          decoration: InputDecoration(
+            hintText: hint,
+            filled: true,
+            fillColor: colors.surfaceContainerHighest.withValues(alpha: 0.45),
+            prefixIcon: Icon(icon, color: iconColor),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.gutter,
+              vertical: AppSpacing.gutter,
+            ),
+            border: OutlineInputBorder(borderRadius: AppRadius.mdAll),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: AppRadius.mdAll,
+              borderSide: BorderSide(color: colors.outlineVariant),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: AppRadius.mdAll,
+              borderSide: BorderSide(color: colors.primary, width: 2),
+            ),
+            disabledBorder: OutlineInputBorder(
+              borderRadius: AppRadius.mdAll,
+              borderSide: BorderSide(
+                color: colors.outlineVariant.withValues(alpha: 0.6),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 class _SearchTypeCard extends StatelessWidget {
   const _SearchTypeCard({
     required this.icon,
     required this.title,
-    required this.subtitle,
     required this.color,
     required this.onTap,
   });
 
   final IconData icon;
   final String title;
-  final String subtitle;
   final Color color;
   final VoidCallback onTap;
 
@@ -616,13 +859,7 @@ class _SearchTypeCard extends StatelessWidget {
           IconBox(icon: icon, color: color, size: AppSizes.iconBoxMd),
           const SizedBox(width: AppSpacing.md),
           Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(title, style: context.text.titleSmall),
-                Text(subtitle, style: context.text.bodySmall),
-              ],
-            ),
+            child: Text(title, style: context.text.titleSmall),
           ),
           Icon(Symbols.chevron_right, color: context.colors.onSurfaceVariant),
         ],

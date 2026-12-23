@@ -75,7 +75,6 @@ class _HomePageState extends ConsumerState<HomePage> with RefreshOnShow {
                 ActionBannerCard(
                   icon: Symbols.add_circle,
                   title: 'Neues Gerät hinzufügen',
-                  subtitle: 'Assistent: Passwort, Netzwerk oder Bluetooth',
                   accent: context.colors.primary,
                   trailingIcon: Symbols.add,
                   trailingFilledButton: true,

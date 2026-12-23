@@ -85,7 +85,6 @@ class _NewDeviceWizardPageState extends ConsumerState<NewDeviceWizardPage> {
             if (!_usesOwnHeader(state.step))
               SectionHeaderCard(
                 title: 'Neues Gerät suchen',
-                subtitle: state.step.title,
                 icon: Symbols.add_circle,
                 accent: context.colors.primary,
                 filled: true,
